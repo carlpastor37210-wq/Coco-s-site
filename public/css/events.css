@@ -117,6 +117,10 @@ button.ev-day:hover { background: var(--ev-rose-soft); }
 .ev-stub-card__day { font-family: var(--font-main); font-weight: 800; font-size: 2.1rem; line-height: 1; }
 .ev-stub-card__mon { font-family: var(--font-body); font-weight: 700; font-size: 0.85rem; margin-top: 4px; }
 .ev-stub-card__info { padding: 14px 16px 14px 18px; min-width: 0; }
+.ev-stub-card.has-pic { grid-template-columns: 84px 1fr 92px; }
+.ev-stub-card.has-pic .ev-stub-card__info { grid-column: 2; grid-row: 1; }
+.ev-stub-card__pic { grid-column: 3; grid-row: 1; display: block; background: var(--ev-rose-soft); }
+.ev-stub-card__pic img { display: block; width: 100%; height: 100%; min-height: 88px; object-fit: cover; }
 .ev-stub-card__title { font-family: var(--font-main); font-weight: 700; font-size: 1.15rem; line-height: 1.2; margin: 0 0 6px; }
 .ev-stub-card__meta { font-family: var(--font-body); font-size: 0.88rem; color: #6d6067; margin: 0; }
 .ev-tag {
@@ -167,7 +171,17 @@ button.ev-day:hover { background: var(--ev-rose-soft); }
 }
 .ev-close:hover { background: rgba(52, 37, 47, 0.12); }
 
-.ev-ticket__img { width: calc(100% + 68px); margin: -34px -34px 24px; height: 200px; object-fit: cover; display: block; }
+/* Event picture: shown whole (posters and tall phone photos are not cut off),
+   on a soft blurred copy of itself so it always fills the width */
+.ev-ticket__media {
+    position: relative; margin: -34px -34px 24px; overflow: hidden;
+    background: var(--ev-rose-soft); display: flex; justify-content: center;
+}
+.ev-ticket__media::before {
+    content: ''; position: absolute; inset: -30px; background: var(--pic) center / cover no-repeat;
+    filter: blur(24px) saturate(1.1); opacity: 0.55;
+}
+.ev-ticket__img { position: relative; display: block; max-width: 100%; max-height: min(46vh, 380px); width: auto; height: auto; }
 .ev-ticket h2 {
     font-family: var(--font-main); font-weight: 800; font-size: clamp(1.7rem, 3.4vw, 2.3rem); line-height: 1.1;
     margin: 0 44px 14px 0; color: var(--ev-plum);
@@ -238,7 +252,8 @@ button.ev-day:hover { background: var(--ev-rose-soft); }
     .ev-stub__time { margin: 0; padding: 0; border: none; width: auto; text-align: right; white-space: nowrap; }
     .ev-ticket__main { padding: 26px 20px 24px; max-height: none; }
     .ev-ticket { overflow-y: auto; }
-    .ev-ticket__img { width: calc(100% + 40px); margin: -26px -20px 20px; height: 160px; }
+    .ev-ticket__media { margin: -26px -20px 20px; }
+    .ev-ticket__img { max-height: 42vh; }
     .ev-form { grid-template-columns: 1fr; }
 }
 

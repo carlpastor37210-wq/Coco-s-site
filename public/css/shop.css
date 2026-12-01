@@ -1160,3 +1160,9 @@ h1 { font-size: 3rem; } h2 { font-size: 2.5rem; } h3 { font-size: 1.5rem; }
 #modalAddBtn[disabled] { opacity: 0.5; cursor: not-allowed; }
 .product-image img, .product-modal-image img { background: #f3ecea; }
 section[hidden] { display: none !important; }
+
+/* "Back home" next to the logo, like the other inner pages */
+.shop-header .logo-link { gap: 14px; text-decoration: none; }
+.shop-header .back-home { font-family: var(--font-body, "Lato", sans-serif); font-weight: 700; color: var(--accent); font-size: 1rem; white-space: nowrap; }
+.shop-header .logo-link:hover .back-home { color: var(--primary); }
+@media (max-width: 480px) { .shop-header .back-home { display: none; } }
