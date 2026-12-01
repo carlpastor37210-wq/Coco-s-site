@@ -1166,3 +1166,12 @@ section[hidden] { display: none !important; }
 .shop-header .back-home { font-family: var(--font-body, "Lato", sans-serif); font-weight: 700; color: var(--accent); font-size: 1rem; white-space: nowrap; }
 .shop-header .logo-link:hover .back-home { color: var(--primary); }
 @media (max-width: 480px) { .shop-header .back-home { display: none; } }
+
+/* Loading cards shown until the real products arrive */
+.menu-item--loading { pointer-events: none; }
+.skeleton { background: linear-gradient(90deg, #efe7e4 0%, #f8f3f1 50%, #efe7e4 100%); background-size: 200% 100%; animation: shop-shimmer 1.2s ease-in-out infinite; }
+.menu-item--loading .item-info { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px 22px; }
+.skeleton-line { display: block; height: 12px; border-radius: 6px; }
+.skeleton-line--title { height: 20px; width: 60%; }
+@keyframes shop-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
