@@ -1,0 +1,42 @@
+/* ===== Our story page ===== */
+.about-page { background: var(--light, #f9f7f4); }
+
+.story { max-width: 1120px; margin: 0 auto; padding: 56px 20px 90px; }
+
+.story__intro { max-width: 720px; margin: 0 auto 48px; text-align: center; }
+.story__intro h1 {
+    font-family: var(--font-main); font-weight: 800; color: var(--primary, #c4848b);
+    font-size: clamp(2.8rem, 6vw, 4.4rem); line-height: 1; margin: 0 0 18px;
+}
+.story__lead { font-family: var(--font-body); font-size: clamp(1.1rem, 2vw, 1.3rem); line-height: 1.55; color: var(--dark, #34252f); margin: 0; }
+
+.story__body { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 56px; align-items: start; }
+
+.story__photo { margin: 0; position: sticky; top: 104px; }
+.story__photo img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 24px; box-shadow: 0 24px 50px -28px rgba(52, 37, 47, 0.55); }
+
+.story__text { max-width: 62ch; }
+.story__text h2 {
+    font-family: var(--font-main); font-weight: 800; color: var(--dark, #34252f);
+    font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.15; margin: 0 0 14px; text-align: left;
+}
+.story__text h2:not(:first-child) { margin-top: 44px; }
+.story__text p { font-family: var(--font-body); font-size: 1.05rem; line-height: 1.75; color: #4a3e45; margin: 0 0 16px; }
+.story__signoff { font-family: var(--font-main) !important; font-weight: 700; font-size: 1.35rem !important; color: var(--primary, #c4848b) !important; margin-top: 6px !important; }
+
+.story__features { list-style: none; padding: 0; margin: 34px 0 30px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; }
+.story__features li { display: flex; align-items: center; gap: 12px; font-family: var(--font-body); font-weight: 700; color: var(--dark, #34252f); }
+.story__features i {
+    width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0;
+    background: rgba(196, 132, 139, 0.15); color: var(--primary, #c4848b);
+}
+
+.story__actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+@media (max-width: 860px) {
+    .story { padding-top: 34px; }
+    .story__body { grid-template-columns: 1fr; gap: 32px; }
+    .story__photo { position: static; }
+    .story__photo img { aspect-ratio: 4 / 3; }
+    .story__features { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,11 @@
+/* ===== Header links on inner pages (about, drinks, events, shop) ===== */
+.topnav { display: flex; gap: 28px; align-items: center; margin-left: auto; margin-right: 24px; }
+.topnav a { font-family: var(--font-body); font-weight: 600; font-size: 0.95rem; color: var(--dark, #34252f); position: relative; text-decoration: none; }
+.topnav a::after { content: ''; position: absolute; left: 0; bottom: -4px; width: 0; height: 2px; background: var(--secondary, #00888c); transition: width 0.25s; }
+.topnav a:hover::after, .topnav a.is-current::after { width: 100%; }
+.topnav a:hover, .topnav a.is-current { color: var(--primary, #c4848b); }
+.topnav:empty { display: none; }
+
+@media (max-width: 960px) {
+    .topnav { display: none; }
+}

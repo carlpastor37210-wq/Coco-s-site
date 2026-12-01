@@ -481,3 +481,6 @@ section { padding: 80px 0; }
 
   .btn { padding: 10px 22px; font-size: 0.85rem; }
 }
+
+/* "Read our story" link under the short intro */
+.about-more { display: inline-flex; align-items: center; gap: 8px; margin: 6px 0 22px; }
