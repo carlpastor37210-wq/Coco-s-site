@@ -216,6 +216,7 @@ const defaultProducts = [
 // Products come from /api/products (shared by every device).
 // defaultProducts is only a fallback if the server can't be reached.
 let productsCache = defaultProducts;
+let productsLoaded = false;   // until the real products arrive, show loading cards (not the sample desserts)
 let activeFilter = 'all';
 
 function getProducts() {
@@ -261,6 +262,7 @@ async function fetchProducts() {
   } catch (e) {
     console.error('Could not load products, showing defaults', e);
   }
+  productsLoaded = true;
   renderProducts(activeFilter);
 }
 
@@ -272,6 +274,17 @@ function renderProducts(filter = 'all') {
   const productGrid = document.getElementById('productGrid');
   if (!productGrid) return;
 
+  if (!productsLoaded) {
+    // placeholders in the shape of product cards while the real menu loads
+    productGrid.setAttribute('aria-busy', 'true');
+    productGrid.innerHTML = Array.from({ length: 6 }, () => `
+      <div class="menu-item menu-item--loading" aria-hidden="true">
+        <div class="product-image skeleton"></div>
+        <div class="item-info"><span class="skeleton skeleton-line" style="width:35%"></span><span class="skeleton skeleton-line skeleton-line--title"></span><span class="skeleton skeleton-line"></span><span class="skeleton skeleton-line" style="width:70%"></span></div>
+      </div>`).join('');
+    return;
+  }
+  productGrid.removeAttribute('aria-busy');
   filter = renderFilters(filter);
   activeFilter = filter;
 
