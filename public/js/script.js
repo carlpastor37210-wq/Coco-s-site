@@ -16,13 +16,7 @@ const siteTranslations = {
     'qa3.title':'Follow the story','qa3.text':'Stay connected for new seasonal specials and café updates.','qa3.link':'Follow on Instagram',
     'about.heading':'Our Story','about.subtext':'Bringing the community together through a welcoming space and a shared love of coffee.',
     'about.est':'Est. in Kaunas','about.title':'A Place to Call Home',
-    'about.p1':"Coco’s Café was born from a simple idea: we wanted to create a place where people could come together. 
-        A space that felt warm and familiar, where you could meet a friend, have a conversation, discover something new, or simply enjoy a 
-        quiet moment with a good cup of coffee. From the beginning, the goal was never just to open another café, but to create a little community of our own. 
-        The name Coco came later, inspired by my grandmother, Colette. Her warmth, generosity and the feeling of always having a place at her table 
-        became part of the spirit we wanted to bring into the café. Coco is our small tribute to that feeling, the comfort of being welcomed, 
-        the joy of sharing food and stories, and those simple moments that somehow stay with you. 
-        It’s a feeling we hope to share with everyone who walks through our door.",
+    'about.p1':"Coco’s Café was born from a simple idea: we wanted to create a place where people could come together.  A space that felt warm and familiar, where you could meet a friend, have a conversation, discover something new, or simply enjoy a  quiet moment with a good cup of coffee. From the beginning, the goal was never just to open another café, but to create a little community of our own. The name Coco came later, inspired by my grandmother, Colette. Her warmth, generosity and the feeling of always having a place at her table became part of the spirit we wanted to bring into the café. Coco is our small tribute to that feeling, the comfort of being welcomed, the joy of sharing food and stories, and those simple moments that somehow stay with you. It’s a feeling we hope to share with everyone who walks through our door.",
     'about.p2':"We buy our beans only from coffee experts who pay special attention to roasting. Every cup is made for you with love and care, and our menu always features seasonal dishes and pastries baked fresh every morning.",
     'about.feat1':'Fresh Roasted Beans','about.feat2':'Daily Baked Goods','about.feat3':'Organic Options','about.feat4':'Made with Love',
     'menu.heading':'What you can find','menu.subtext':'Browse our drinks, discover our food, and see what makes our café moments special.',
