@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Order Desserts - Coco's Café</title>
     <link rel="stylesheet" href="css/shop.css">
+    <link rel="stylesheet" href="css/topnav.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
@@ -14,8 +15,9 @@
             <a href="index.html" class="logo-link">
                 <img src="images/logo-main/logo-nav.webp" width="64" height="64" alt="Coco's Café" class="logo-img">
             </a>
+            <nav class="topnav" id="topNav" aria-label="Main"></nav>
             <div class="header-actions">
-                <button class="lang-toggle" id="shopLangToggle">EN</button>
+                <button class="lang-toggle" id="shopLangToggle" aria-label="Change language / Keisti kalbą">LT</button>
                 <button class="cart-toggle" id="cartToggle">
                     <i class="fas fa-shopping-bag"></i>
                     <span class="cart-count" id="cartCount">0</span>
@@ -42,11 +44,8 @@
         </section>
 
         <!-- Category Filters -->
-        <section class="filters">
+        <section class="filters" id="shopFilters">
             <button class="filter-btn active" data-category="all">All</button>
-            <button class="filter-btn" data-category="cakes">Cakes</button>
-            <button class="filter-btn" data-category="bars">Bars &amp; Cookies</button>
-            <button class="filter-btn" data-category="vegan">Vegan Options</button>
         </section>
 
         <!-- Product Grid -->
@@ -264,5 +263,6 @@
     </div>
 
     <script src="js/shop-client.js"></script>
+    <script src="js/topnav.js"></script>
 </body>
 </html>

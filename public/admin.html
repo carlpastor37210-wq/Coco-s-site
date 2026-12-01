@@ -233,6 +233,7 @@
 
         /* ---- TABS ---- */
         .admin-tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+        .admin-tab[hidden] { display: none; }
         .admin-tab {
             background: var(--white); border: 2px solid rgba(0,136,140,0.2); color: var(--dark);
             padding: 0.55rem 1.1rem; border-radius: 50px; font-weight: 700; font-size: 0.9rem;
@@ -296,9 +297,12 @@
         .upload-list { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1rem; }
         .upload-row { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.85rem; background: var(--white); border-radius: 10px; padding: 0.5rem 0.85rem; }
         .upload-row .ok { color: var(--accent); font-weight: 700; } .upload-row .err { color: #c00; font-weight: 700; } .upload-row .busy { color: var(--gray); }
-        .gallery-admin { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+        .gallery-admin { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+        @media (max-width: 700px) { .gallery-admin { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         .gal-card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; }
-        .gal-card img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--light); }
+        .gal-card__pic { position: relative; background: var(--light); height: 190px; display: flex; align-items: center; justify-content: center; }
+        .gal-card__pic img { display: block; max-width: 100%; max-height: 190px; width: auto; height: auto; object-fit: contain; }
+        .gal-card__num { position: absolute; top: 8px; left: 8px; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 50px; background: var(--dark); color: #fff; font-weight: 700; font-size: 0.85rem; display: grid; place-items: center; box-sizing: border-box; }
         .gal-card__body { padding: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; }
         .gal-card__bar { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; }
         .gal-card input { padding: 0.45rem 0.6rem; border: 2px solid rgba(0,136,140,0.2); border-radius: 8px; font-size: 0.85rem; font-family: inherit; background: var(--light); width: 100%; }
@@ -353,6 +357,15 @@
         .adjust-fit { display: flex; gap: 0.5rem; align-items: center; margin: 1rem 0; font-size: 0.9rem; cursor: pointer; }
         .adjust-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
         @media (max-width: 700px) { .adjust-body { grid-template-columns: 1fr; } .adjust-previews { flex-direction: row; flex-wrap: wrap; } .adjust-previews figure { flex: 1 1 45%; } .adj-prev--phone { width: 100%; } }
+        /* ---- SHOP SECTIONS ---- */
+        .cats-card { margin-bottom: 1.25rem; }
+        .cats-summary { color: var(--gray); font-size: 0.85rem; font-weight: 400; margin-left: 0.5rem; }
+        .cat-row { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
+        .cat-row input { padding: 0.55rem 0.75rem; border: 2px solid rgba(0,136,140,0.2); border-radius: 10px; font-family: inherit; font-size: 0.9rem; background: var(--light); width: 100%; box-sizing: border-box; }
+        .cat-row input:focus { outline: none; border-color: var(--secondary); background: var(--white); }
+        .cat-count { font-size: 0.8rem; color: var(--gray); white-space: nowrap; min-width: 70px; text-align: right; }
+        .cat-tools { display: inline-flex; gap: 0.25rem; }
+        @media (max-width: 600px) { .cat-row { grid-template-columns: 1fr 1fr; } .cat-count { text-align: left; } }
         /* ---- TOAST ---- */
         .toast {
             position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%) translateY(100px);
@@ -396,7 +409,7 @@
         <div class="admin-tabs" role="tablist">
             <button class="admin-tab active" data-tab="products" onclick="switchTab('products')"><i class="fas fa-cookie-bite"></i> Shop desserts</button>
             <button class="admin-tab" data-tab="drinks" onclick="switchTab('drinks')"><i class="fas fa-mug-hot"></i> Drinks menu</button>
-            <button class="admin-tab" data-tab="food" onclick="switchTab('food')"><i class="fas fa-utensils"></i> Food menu</button>
+            <button class="admin-tab" data-tab="food" onclick="switchTab('food')" hidden><i class="fas fa-utensils"></i> Food menu</button>
             <button class="admin-tab" data-tab="events" onclick="switchTab('events')"><i class="fas fa-calendar"></i> Events</button>
             <button class="admin-tab" data-tab="gallery" onclick="switchTab('gallery')"><i class="fas fa-images"></i> Gallery</button>
         </div>
@@ -409,6 +422,21 @@
         <div class="save-banner" id="saveBanner">
             <p><i class="fas fa-info-circle"></i> You have unsaved changes</p>
             <button class="save-now-btn" onclick="saveAllProducts()">Save All Changes</button>
+        </div>
+
+        <div class="admin-card cats-card" id="catsCard">
+            <div class="admin-card-header" onclick="document.getElementById('catsCard').classList.toggle('expanded')">
+                <div class="card-header-left">
+                    <span class="card-name">Shop sections</span>
+                    <span class="cats-summary" id="catsSummary"></span>
+                </div>
+                <div class="card-meta"><i class="fas fa-chevron-down card-toggle-icon"></i></div>
+            </div>
+            <div class="admin-card-body">
+                <p class="help-text" style="margin:0 0 0.75rem">These are the filter buttons in the shop (e.g. Cakes, Add-ons). Sections with no desserts in them are hidden in the shop. Put a dessert in a section with its <b>Section</b> dropdown.</p>
+                <div id="catsList"></div>
+                <button class="add-variant-btn" style="margin-top:0.6rem" onclick="addCategory()">+ Add section</button>
+            </div>
         </div>
 
         <div class="admin-header">
@@ -478,7 +506,7 @@
             <div id="uploadList" class="upload-list"></div>
             <p style="margin:-0.25rem 0 1rem"><button class="logout-btn" style="color:var(--dark);border-color:rgba(0,0,0,0.2)" onclick="checkStorage()"><i class="fas fa-stethoscope"></i> Check photo storage</button></p>
             <pre id="storageCheck" style="display:none;white-space:pre-wrap;background:var(--white);border-radius:12px;padding:0.9rem 1rem;font-size:0.85rem;margin-bottom:1rem"></pre>
-            <p class="reorder-hint">New photos appear first. Drag by the ⠿ handle (or use the arrows) to change the order, add captions if you like, then press <b>Save gallery</b>.</p>
+            <p class="reorder-hint">This grid is laid out like the website: rows of 3 (2 on phones), <b>1</b> top-left, then left to right. Photos are never cut off. New uploads go to the start as <b>1</b>. Drag by the ⠿ handle or use the arrows to change the order, then press <b>Save gallery</b>.</p>
             <div class="gallery-admin" id="galleryAdmin"></div>
             <div style="margin-top:1.25rem;text-align:right">
                 <button class="save-product-btn" style="padding:0.75rem 1.75rem;font-size:0.95rem" onclick="saveGallery()"><i class="fas fa-save"></i> Save gallery</button>
@@ -531,11 +559,7 @@
             </div>
             <div class="field-group">
                 <label>Category *</label>
-                <select id="newCategory">
-                    <option value="cakes">Cakes</option>
-                    <option value="bars">Bars &amp; Cookies</option>
-                    <option value="vegan">Vegan Options</option>
-                </select>
+                <select id="newCategory"></select>
             </div>
             
             <div class="field-group">
@@ -659,6 +683,7 @@ async function loadProducts() {
     if (!res.ok) throw new Error('Could not load products');
     const data = await res.json();
     products = data.products || [];
+    if (Array.isArray(data.categories) && data.categories.length) shopCategories = data.categories;
     products.forEach(normaliseSizes);
 
     // One-time migration: products edited before the server existed lived only in this browser.
@@ -677,13 +702,18 @@ async function loadProducts() {
 
 async function saveAllProducts() {
     if (isSaving) return;
+    if (shopCategories.some(c => !(c.name.en || '').trim() && !(c.name.lt || '').trim())) {
+        document.getElementById('catsCard').classList.add('expanded');
+        alert('Give every shop section a name (or delete the empty one) before saving.');
+        return;
+    }
     isSaving = true;
     showToast('Saving…');
     try {
         const res = await fetch('/api/products', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json', 'x-admin-password': getPassword() },
-            body: JSON.stringify({ products: (products.forEach(syncSizePrice), products) })
+            body: JSON.stringify({ products: (products.forEach(syncSizePrice), products), categories: shopCategories })
         });
         const data = await res.json().catch(() => ({}));
         if (res.status === 401) { alert('Your session expired. Please log in again.'); logout(); return; }
@@ -711,6 +741,7 @@ async function loadAdmin() {
     try {
         await loadProducts();
         renderProductList();
+        renderCategories();
         refreshLtBox();
     } catch (e) {
         document.getElementById('productList').innerHTML = '<p style="color:#c00">Could not load products. Refresh to try again.</p>';
@@ -738,7 +769,7 @@ function renderProductList() {
                         <button class="icon-btn" title="Move down" onclick="moveProduct(${idx},1)" ${idx === products.length - 1 ? 'disabled' : ''}>↓</button>
                     </span>
                     <span class="card-price">${p.hasVariants && p.variants && p.variants.length ? 'from ' : ''}${Number(p.price).toFixed(2)} €</span>
-                    <span class="card-category">${p.category}</span>
+                    <span class="card-category">${attr(categoryName(p.category))}</span>
                     <i class="fas fa-chevron-down card-toggle-icon"></i>
                 </div>
             </div>
@@ -759,12 +790,8 @@ function renderProductList() {
                         <span class="price-hint" ${p.hasVariants ? '' : 'hidden'}>This product has sizes: set the price of each size below.</span>
                     </div>
                     <div class="field-group">
-                        <label>Category</label>
-                        <select onchange="updateField(${p.id},'category',this.value)">
-                            <option value="cakes" ${p.category==='cakes'?'selected':''}>Cakes</option>
-                            <option value="bars" ${p.category==='bars'?'selected':''}>Bars &amp; Cookies</option>
-                            <option value="vegan" ${p.category==='vegan'?'selected':''}>Vegan Options</option>
-                        </select>
+                        <label>Section</label>
+                        <select onchange="updateField(${p.id},'category',this.value)">${categoryOptions(p.category)}</select>
                     </div>
                     
                     <div class="field-group">
@@ -912,7 +939,7 @@ function updateField(id, field, value) {
     if (card) {
         if (field === 'name_en') card.querySelector('.card-name').textContent = value;
         if (field === 'price') card.querySelector('.card-price').textContent = parseFloat(value).toFixed(2) + ' €';
-        if (field === 'category') card.querySelector('.card-category').textContent = value;
+        if (field === 'category') { card.querySelector('.card-category').textContent = categoryName(value); renderCategories(); }
     }
 }
 
@@ -959,6 +986,7 @@ function deleteProduct(id) {
 // ADD PRODUCT MODAL
 // ============================================
 function openAddModal() {
+    document.getElementById('newCategory').innerHTML = categoryOptions(shopCategories[0] && shopCategories[0].id);
     document.getElementById('addModal').classList.add('open');
     document.getElementById('newNameEn').focus();
 }
@@ -1521,13 +1549,13 @@ function renderGalleryAdmin() {
     if (!galleryPhotos.length) { box.innerHTML = '<p style="color:var(--gray);grid-column:1/-1">No photos yet. Add some above.</p>'; return; }
     box.innerHTML = galleryPhotos.map((p, i) => `
         <div class="gal-card" data-id="${attr(p.id)}">
-            <img src="${attr(p.thumb)}" alt="" loading="lazy">
+            <div class="gal-card__pic"><img src="${attr(p.thumb)}" alt="" loading="lazy"><span class="gal-card__num">${i + 1}</span></div>
             <div class="gal-card__body">
                 <div class="gal-card__bar">
                     <span class="drag-handle gal-drag" title="Drag to reorder" aria-hidden="true">⠿</span>
                     <span class="order-btns">
-                        <button class="icon-btn" title="Move earlier" onclick="moveGallery(${i},-1)" ${i === 0 ? 'disabled' : ''}>↑</button>
-                        <button class="icon-btn" title="Move later" onclick="moveGallery(${i},1)" ${i === galleryPhotos.length - 1 ? 'disabled' : ''}>↓</button>
+                        <button class="icon-btn" title="Move earlier" onclick="moveGallery(${i},-1)" ${i === 0 ? 'disabled' : ''}>←</button>
+                        <button class="icon-btn" title="Move later" onclick="moveGallery(${i},1)" ${i === galleryPhotos.length - 1 ? 'disabled' : ''}>→</button>
                     </span>
                     <button class="icon-btn danger" title="Delete photo" onclick="deletePhoto(${i})">✕</button>
                 </div>
@@ -1880,6 +1908,94 @@ function saveAdjust() {
     box.addEventListener('pointercancel', () => { down = false; });
     window.addEventListener('resize', () => { if (adjusting) adjustChanged(); });
 })();
+
+
+// ============================================
+// SHOP SECTIONS (filter buttons in the shop)
+// ============================================
+let shopCategories = [
+    { id: 'cakes', name: { en: 'Cakes', lt: 'Tortai' } },
+    { id: 'bars', name: { en: 'Bars & Cookies', lt: 'Batonėliai & Sausainiai' } },
+    { id: 'vegan', name: { en: 'Vegan Options', lt: 'Veganiški' } }
+];
+
+function categoryName(id) {
+    const c = shopCategories.find(x => x.id === id);
+    return c ? (c.name.en || c.name.lt) : (id ? id + ' (removed section)' : 'No section');
+}
+
+function categoryOptions(selected) {
+    const known = shopCategories.some(c => c.id === selected);
+    return shopCategories.map(c => `<option value="${attr(c.id)}" ${c.id === selected ? 'selected' : ''}>${attr(c.name.en || c.name.lt)}</option>`).join('')
+        + (selected && !known ? `<option value="${attr(selected)}" selected>${attr(selected)} (removed section)</option>` : '');
+}
+
+// keep every dessert's Section dropdown in step with the list of sections
+function refreshCategorySelects() {
+    products.forEach(p => {
+        const sel = document.querySelector(`#card-${p.id} select[onchange*="'category'"]`);
+        if (sel) sel.innerHTML = categoryOptions(p.category);
+        const chip = document.querySelector(`#card-${p.id} .card-category`);
+        if (chip) chip.textContent = categoryName(p.category);
+    });
+}
+
+function renderCategories() {
+    refreshCategorySelects();
+    const list = document.getElementById('catsList');
+    if (!list) return;
+    document.getElementById('catsSummary').textContent = shopCategories.map(c => c.name.en || c.name.lt).join(' · ');
+    list.innerHTML = shopCategories.map((c, i) => {
+        const n = products.filter(p => p.category === c.id).length;
+        return `<div class="cat-row">
+            <input type="text" value="${attr(c.name.en)}" placeholder="Name (EN), e.g. Add-ons" maxlength="60" oninput="setCategoryName(${i},'en',this.value)">
+            <input type="text" value="${attr(c.name.lt)}" placeholder="Pavadinimas (LT), pvz. Priedai" maxlength="60" oninput="setCategoryName(${i},'lt',this.value)">
+            <span class="cat-count">${n} dessert${n === 1 ? '' : 's'}</span>
+            <span class="cat-tools">
+                <button class="icon-btn" title="Move left in the shop" onclick="moveCategory(${i},-1)" ${i === 0 ? 'disabled' : ''}>↑</button>
+                <button class="icon-btn" title="Move right in the shop" onclick="moveCategory(${i},1)" ${i === shopCategories.length - 1 ? 'disabled' : ''}>↓</button>
+                <button class="icon-btn danger" title="Delete section" onclick="deleteCategory(${i})">✕</button>
+            </span>
+        </div>`;
+    }).join('');
+}
+
+function setCategoryName(i, lang, value) {
+    shopCategories[i].name[lang] = value;
+    document.getElementById('catsSummary').textContent = shopCategories.map(c => c.name.en || c.name.lt).join(' · ');
+    refreshCategorySelects();
+    markUnsaved();
+}
+
+function addCategory() {
+    const id = 'section-' + Date.now().toString(36);
+    shopCategories.push({ id, name: { en: '', lt: '' } });
+    document.getElementById('catsCard').classList.add('expanded');
+    renderCategories(); markUnsaved();
+    const inputs = document.querySelectorAll('#catsList .cat-row:last-child input');
+    if (inputs[0]) inputs[0].focus();
+}
+
+function moveCategory(i, dir) {
+    const to = i + dir;
+    if (to < 0 || to >= shopCategories.length) return;
+    [shopCategories[i], shopCategories[to]] = [shopCategories[to], shopCategories[i]];
+    renderCategories(); markUnsaved();
+}
+
+function deleteCategory(i) {
+    if (shopCategories.length <= 1) { alert('The shop needs at least one section.'); return; }
+    const c = shopCategories[i];
+    const inIt = products.filter(p => p.category === c.id);
+    const target = shopCategories.find((x, k) => k !== i);
+    const msg = inIt.length
+        ? `Delete the section "${c.name.en || c.name.lt}"?\n\nIts ${inIt.length} dessert${inIt.length === 1 ? '' : 's'} (${inIt.map(p => p.name_en || p.name).join(', ')}) will move to "${target.name.en || target.name.lt}". You can change that afterwards.`
+        : `Delete the empty section "${c.name.en || c.name.lt || 'new section'}"?`;
+    if (!confirm(msg)) return;
+    inIt.forEach(p => { p.category = target.id; });
+    shopCategories.splice(i, 1);
+    renderCategories(); renderProductList(); markUnsaved();
+}
 
 // ============================================
 // UTILS
