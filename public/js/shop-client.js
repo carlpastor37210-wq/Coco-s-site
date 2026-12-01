@@ -119,7 +119,7 @@ function applyTranslations() {
       el.textContent = t(key);
     }
   });
-  renderProducts(document.querySelector('.filter-btn.active')?.dataset.category || 'all');
+  renderProducts(activeFilter || 'all');
   updateCartUI();
 }
 
@@ -220,12 +220,42 @@ function getProducts() {
   return productsCache;
 }
 
+// Earliest allowed pick-up date (today + 3 days), as YYYY-MM-DD in local time
+const ADVANCE_DAYS = 3;
+function earliestOrderDate() {
+  const d = new Date();
+  d.setDate(d.getDate() + ADVANCE_DAYS);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// Shop sections (filter buttons). Managed in admin; these are the starting ones.
+let shopCategories = [
+  { id: 'cakes', name: { en: 'Cakes', lt: 'Tortai' } },
+  { id: 'bars', name: { en: 'Bars & Cookies', lt: 'Batonėliai & Sausainiai' } },
+  { id: 'vegan', name: { en: 'Vegan Options', lt: 'Veganiški' } }
+];
+
+function renderFilters(active) {
+  const box = document.getElementById('shopFilters');
+  if (!box) return;
+  const products = getProducts();
+  // only show sections that have something in them
+  const used = shopCategories.filter(c => products.some(p => p.category === c.id));
+  if (active !== 'all' && !used.some(c => c.id === active)) active = 'all';
+  const esc = v => String(v).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  box.innerHTML = [{ id: 'all', name: { en: t('filterAll'), lt: t('filterAll') } }, ...used].map(c =>
+    `<button class="filter-btn ${c.id === active ? 'active' : ''}" data-category="${esc(c.id)}">${esc(c.name[currentLang] || c.name.en)}</button>`
+  ).join('');
+  return active;
+}
+
 async function fetchProducts() {
   try {
     const res = await fetch('/api/products', { cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     if (Array.isArray(data.products)) productsCache = data.products;
+    if (Array.isArray(data.categories) && data.categories.length) shopCategories = data.categories;
   } catch (e) {
     console.error('Could not load products, showing defaults', e);
   }
@@ -240,17 +270,15 @@ function renderProducts(filter = 'all') {
   const productGrid = document.getElementById('productGrid');
   if (!productGrid) return;
 
-  const filterLabels = { all: t('filterAll'), cakes: t('filterCakes'), bars: t('filterBars'), vegan: t('filterVegan') };
-  document.querySelectorAll('.filter-btn').forEach(btn => {
-    btn.textContent = filterLabels[btn.dataset.category] || btn.textContent;
-  });
+  filter = renderFilters(filter);
+  activeFilter = filter;
 
   productGrid.innerHTML = '';
   const products = getProducts();
   const filtered = products.filter(p => filter === 'all' || p.category === filter);
 
   if (filtered.length === 0) {
-    productGrid.innerHTML = '<div class="empty-products">No desserts match this category yet.</div>';
+    productGrid.innerHTML = `<div class="empty-products">${currentLang === 'lt' ? 'Šiame skyriuje kol kas nieko nėra.' : 'Nothing in this section yet.'}</div>`;
     return;
   }
 
@@ -583,6 +611,12 @@ function validateOrder(formData) {
   if (formData.items.length === 0) { alert('Your cart is empty.'); return false; }
   if (orderType === 'pickup') {
     if (!formData.pickupDate) { alert('Please select a pickup date.'); return false; }
+    if (formData.pickupDate < earliestOrderDate()) {
+      alert(currentLang === 'lt'
+        ? `Užsakymus reikia pateikti mažiausiai prieš 3 dienas. Anksčiausia data: ${earliestOrderDate()}.`
+        : `Orders need at least 3 days' notice. The earliest pick-up date is ${earliestOrderDate()}.`);
+      return false;
+    }
     if (!formData.pickupTime) { alert('Please select a pickup time.'); return false; }
   } else {
     if (!formData.deliveryDate) { alert('Please select a delivery date.'); return false; }
@@ -673,11 +707,12 @@ function initializeShop() {
 
   const langBtn = document.getElementById('shopLangToggle');
   if (langBtn) {
-    langBtn.textContent = currentLang.toUpperCase();
+    const otherLang = () => (currentLang === 'en' ? 'LT' : 'EN');   // shows the language you'll switch to
+    langBtn.textContent = otherLang();
     langBtn.addEventListener('click', () => {
       currentLang = currentLang === 'en' ? 'lt' : 'en';
       localStorage.setItem('coco_lang', currentLang);
-      langBtn.textContent = currentLang.toUpperCase();
+      langBtn.textContent = otherLang();
       applyTranslations();
     });
   }
@@ -766,12 +801,10 @@ function initializeShop() {
     });
   });
 
-  document.querySelectorAll('.filter-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      renderProducts(btn.dataset.category);
-    });
+  const filtersBox = el('shopFilters');
+  if (filtersBox) filtersBox.addEventListener('click', e => {
+    const btn = e.target.closest('.filter-btn');
+    if (btn) renderProducts(btn.dataset.category);
   });
 
   const cartToggle = el('cartToggle');
@@ -817,9 +850,10 @@ function initializeShop() {
   const closeSuccessBtn = el('closeSuccessBtn');
   if (closeSuccessBtn) closeSuccessBtn.addEventListener('click', () => el('successModal').classList.remove('open'));
 
-  const today = new Date().toISOString().split('T')[0];
-  if (el('pickupDate')) el('pickupDate').min = today;
-  if (el('deliveryDate')) el('deliveryDate').min = today;
+  // Orders need 3 days' notice: the earliest date you can pick is 3 days from today
+  const earliest = earliestOrderDate();
+  if (el('pickupDate')) el('pickupDate').min = earliest;
+  if (el('deliveryDate')) el('deliveryDate').min = earliest;
 
   updateSummary();
 }
