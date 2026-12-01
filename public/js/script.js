@@ -11,7 +11,7 @@ const siteTranslations = {
     'hero.title':"Welcome to Coco's Café",
     'hero.subtitle':"Where every cup tells a story. Discover our handcrafted coffee, fresh pastries, and warm hospitality in the heart of Kaunas.",
     'hero.cta.order':'Order Desserts','hero.cta.visit':'Visit Us',
-    'qa1.title':'Order ahead','qa1.text':'Pre-order cakes, bars, and seasonal desserts for pickup or delivery.','qa1.link':'Browse the shop',
+    'qa1.title':'Order ahead','qa1.text':'Pre-order cakes, bars, and seasonal desserts for pickup.','qa1.link':'Browse the shop',
     'qa2.title':'Visit us','qa2.text':'Stop by Daukšos g. 27 for coffee, pastries, and a cozy break.','qa2.link':'See opening hours',
     'qa3.title':'Follow the story','qa3.text':'Stay connected for new seasonal specials and café updates.','qa3.link':'Follow on Instagram',
     'about.heading':'Our Story','about.teaser':"Coco’s Café was born from a simple idea: a place where people could come together. The name was inspired by Colette, a grandmother who always had room at her table. Come exactly as you are, for your morning coffee, a slice of cake or a long conversation.",'about.more':'Read our story','about.subtext':'Bringing the community together through a welcoming space and a shared love of coffee.',
