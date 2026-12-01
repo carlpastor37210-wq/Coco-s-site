@@ -127,8 +127,9 @@
           : `<span class="ev-tag">${esc(e.spotsLeft != null ? t('spots')(e.spotsLeft) : t('regNeeded'))}</span>`;
       }
       return `
-        <button type="button" class="ev-stub-card" data-open="${esc(e.id)}" id="card-${esc(e.id)}">
+        <button type="button" class="ev-stub-card${e.image ? ' has-pic' : ''}" data-open="${esc(e.id)}" id="card-${esc(e.id)}">
           <span class="ev-stub-card__date"><span class="ev-stub-card__day">${day}</span><span class="ev-stub-card__mon">${esc(t('monthsShort')[m])}</span></span>
+          ${e.image ? `<span class="ev-stub-card__pic"><img src="${esc(e.image)}" alt="" loading="lazy"></span>` : ''}
           <span class="ev-stub-card__info">
             <span class="ev-stub-card__title" style="display:block">${esc(pick(e.title))}</span>
             <span class="ev-stub-card__meta" style="display:block">${esc(meta)}${pick(e.price) ? ', ' + esc(pick(e.price)) : ''}</span>
@@ -166,7 +167,7 @@
     else if (e.spotsLeft === 0) action = `<p class="ev-note">${esc(t('fullMsg'))}</p>`;
     else action = `<button type="button" class="ev-btn" id="startReg">${esc(t('register'))}</button>`;
     return `
-      ${e.image ? `<img class="ev-ticket__img" src="${esc(e.image)}" alt="">` : ''}
+      ${e.image ? `<div class="ev-ticket__media" style="--pic:url('${esc(e.image)}')"><img class="ev-ticket__img" src="${esc(e.image)}" alt=""></div>` : ''}
       <h2 id="dlgTitle">${esc(pick(e.title))}</h2>
       ${factsHtml(e)}
       ${pick(e.desc) ? `<p class="ev-desc">${esc(pick(e.desc))}</p>` : ''}
