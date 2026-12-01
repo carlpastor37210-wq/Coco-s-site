@@ -46,6 +46,35 @@ function cleanImages(list) {
     }));
 }
 
+const CATS_KEY = 'coco:shop:categories';
+const DEFAULT_CATEGORIES = [
+  { id: 'cakes', name: { en: 'Cakes', lt: 'Tortai' } },
+  { id: 'bars', name: { en: 'Bars & Cookies', lt: 'Batonėliai & Sausainiai' } },
+  { id: 'vegan', name: { en: 'Vegan Options', lt: 'Veganiški' } }
+];
+
+// Shop sections (filter buttons): id + name in both languages, in display order
+function cleanCategories(list) {
+  if (!Array.isArray(list) || !list.length || list.length > 30) return null;
+  const seen = new Set();
+  const out = [];
+  for (const c of list) {
+    let id = String(c && c.id || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
+    const en = typeof (c && c.name && c.name.en) === 'string' ? c.name.en.trim().slice(0, 60) : '';
+    const lt = typeof (c && c.name && c.name.lt) === 'string' ? c.name.lt.trim().slice(0, 60) : '';
+    if (!id) id = (en || lt).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'section';
+    while (seen.has(id)) id += '-2';
+    seen.add(id);
+    out.push({ id, name: { en: en || lt || id, lt: lt || en || id } });
+  }
+  return out;
+}
+
+async function loadCategories() {
+  const stored = await redis(['GET', CATS_KEY]);
+  return stored ? JSON.parse(stored) : DEFAULT_CATEGORIES;
+}
+
 function isValidProduct(p) {
   return p && typeof p === 'object'
     && Number.isFinite(Number(p.id))
@@ -58,18 +87,18 @@ export default async function handler(req, res) {
 
   if (!REDIS_URL || !REDIS_TOKEN) {
     if (req.method === 'GET') {
-      return res.status(200).json({ products: defaultProducts, source: 'default', storage: false });
+      return res.status(200).json({ products: defaultProducts, categories: DEFAULT_CATEGORIES, source: 'default', storage: false });
     }
     return res.status(500).json({ success: false, message: 'Database is not connected. Add Upstash Redis in Vercel → Storage.' });
   }
 
   try {
     if (req.method === 'GET') {
-      const stored = await redis(['GET', KEY]);
+      const [stored, categories] = await Promise.all([redis(['GET', KEY]), loadCategories()]);
       if (stored) {
-        return res.status(200).json({ products: JSON.parse(stored), source: 'saved', storage: true });
+        return res.status(200).json({ products: JSON.parse(stored), categories, source: 'saved', storage: true });
       }
-      return res.status(200).json({ products: defaultProducts, source: 'default', storage: true });
+      return res.status(200).json({ products: defaultProducts, categories, source: 'default', storage: true });
     }
 
     if (!ADMIN_PASSWORD) {
@@ -95,6 +124,11 @@ export default async function handler(req, res) {
         const images = cleanImages(p.images);
         return { ...p, images, image: images.length ? images[0].url : (typeof p.image === 'string' ? p.image : '') };
       });
+      if (req.body.categories !== undefined) {
+        const categories = cleanCategories(req.body.categories);
+        if (!categories) return res.status(400).json({ success: false, message: 'Keep at least one shop section.' });
+        await redis(['SET', CATS_KEY, JSON.stringify(categories)]);
+      }
       await redis(['SET', KEY, JSON.stringify(tidy)]);
       return res.status(200).json({ success: true, count: products.length });
     }

@@ -29,6 +29,16 @@ export default async function handler(req, res) {
       specialRequests
     } = req.body;
 
+    // Same 3-day rule on the server, counted in Lithuanian time
+    const dateWanted = orderType === 'delivery' ? deliveryDate : pickupDate;
+    if (dateWanted) {
+      const earliest = new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Vilnius' }).format(new Date()) + 'T00:00:00Z');
+      earliest.setUTCDate(earliest.getUTCDate() + 3);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateWanted) || dateWanted < earliest.toISOString().slice(0, 10)) {
+        return res.status(400).json({ success: false, message: `Orders need at least 3 days' notice. The earliest date is ${earliest.toISOString().slice(0, 10)}.` });
+      }
+    }
+
     if (!customerName || !customerEmail || !items || items.length === 0) {
       return res.status(400).json({
         success: false,
