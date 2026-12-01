@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Our story | Coco's Café</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/drinks.css">
+    <link rel="stylesheet" href="../css/topnav.css">
+    <link rel="stylesheet" href="../css/about.css">
+</head>
+<body class="about-page">
+    <header class="menu-topbar">
+        <div class="menu-topbar__inner">
+            <a href="../index.html" class="menu-topbar__home"><img src="../images/logo-main/logo-nav.webp" width="64" height="64" alt="Coco's Café" class="menu-topbar__logo"><span class="menu-topbar__back" data-ab="back">Back home</span></a>
+            <nav class="topnav" id="topNav" aria-label="Main"></nav>
+            <button type="button" class="menu-topbar__lang" id="aboutLangToggle" aria-label="Change language / Keisti kalbą">LT</button>
+        </div>
+    </header>
+
+    <main class="story">
+        <header class="story__intro">
+            <h1 data-ab="title">Our story</h1>
+            <p class="story__lead" data-ab="lead">Bringing the community together through a welcoming space and a shared love of coffee.</p>
+        </header>
+
+        <div class="story__body">
+            <figure class="story__photo">
+                <img src="../images/about-picture/COCO-10.jpg" alt="Inside Coco's Café in Kaunas">
+            </figure>
+
+            <div class="story__text">
+                <h2 data-ab="h1">How it started</h2>
+                <p data-ab="p1">Coco’s Café was born from a simple idea: we wanted to create a place where people could come together. A space that felt warm and familiar, where you could meet a friend, have a conversation, discover something new, or simply enjoy a quiet moment with a good cup of coffee. From the beginning, the goal was never just to open another café, but to create a little community of our own.</p>
+                <p data-ab="p2">The name Coco came later, inspired by my grandmother, Colette. Her warmth, generosity and the feeling of always having a place at her table became part of the spirit we wanted to bring into the café. Coco is our small tribute to that feeling: the comfort of being welcomed, the joy of sharing food and stories, and those simple moments that somehow stay with you. It’s a feeling we hope to share with everyone who walks through our door.</p>
+
+                <h2 data-ab="h2">A place to call home</h2>
+                <p data-ab="p3">We wanted Coco’s to feel a little different from the moment you walk through the door. Not overly polished or formal, but comfortable, genuine and full of character. A place where you can come exactly as you are and feel like you belong. Whether you’re stopping by for your morning coffee, settling in with a book, meeting someone for a long conversation or sharing a slice of cake, there should always be room for you.</p>
+                <p data-ab="p4">That same philosophy shapes what we serve. We care about good coffee, freshly made food and thoughtful ingredients, but we also care about making them accessible and enjoyable for everyone. Our menu is built around variety, generosity and a little bit of nostalgia, with gluten-free, egg-free, dairy-free and plant-based options alongside the classics.</p>
+                <p data-ab="p5">More than anything, we believe a café is about the moments that happen around what’s on the table: the conversations, the laughter, the unexpected encounters and the time we choose to spend together. So take a seat, stay a while, and make yourself at home.</p>
+                <p class="story__signoff" data-ab="signoff">Coco’s is here to be shared.</p>
+
+                <ul class="story__features">
+                    <li><i class="fas fa-coffee" aria-hidden="true"></i><span data-ab="f1">Fresh roasted beans</span></li>
+                    <li><i class="fas fa-bread-slice" aria-hidden="true"></i><span data-ab="f2">Baked fresh every day</span></li>
+                    <li><i class="fas fa-leaf" aria-hidden="true"></i><span data-ab="f3">A variety of dietary options</span></li>
+                    <li><i class="fas fa-heart" aria-hidden="true"></i><span data-ab="f4">Made with love</span></li>
+                </ul>
+
+                <div class="story__actions">
+                    <a href="../index.html#contact" class="btn btn-primary" data-ab="visit">Visit us</a>
+                    <a href="../shop.html" class="btn btn-secondary" data-ab="shop">Order desserts</a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+    (function () {
+        const T = {
+            en: {
+                doc: "Our story | Coco's Café", back: 'Back home', title: 'Our story',
+                lead: 'Bringing the community together through a welcoming space and a shared love of coffee.',
+                h1: 'How it started',
+                p1: 'Coco’s Café was born from a simple idea: we wanted to create a place where people could come together. A space that felt warm and familiar, where you could meet a friend, have a conversation, discover something new, or simply enjoy a quiet moment with a good cup of coffee. From the beginning, the goal was never just to open another café, but to create a little community of our own.',
+                p2: 'The name Coco came later, inspired by my grandmother, Colette. Her warmth, generosity and the feeling of always having a place at her table became part of the spirit we wanted to bring into the café. Coco is our small tribute to that feeling: the comfort of being welcomed, the joy of sharing food and stories, and those simple moments that somehow stay with you. It’s a feeling we hope to share with everyone who walks through our door.',
+                h2: 'A place to call home',
+                p3: 'We wanted Coco’s to feel a little different from the moment you walk through the door. Not overly polished or formal, but comfortable, genuine and full of character. A place where you can come exactly as you are and feel like you belong. Whether you’re stopping by for your morning coffee, settling in with a book, meeting someone for a long conversation or sharing a slice of cake, there should always be room for you.',
+                p4: 'That same philosophy shapes what we serve. We care about good coffee, freshly made food and thoughtful ingredients, but we also care about making them accessible and enjoyable for everyone. Our menu is built around variety, generosity and a little bit of nostalgia, with gluten-free, egg-free, dairy-free and plant-based options alongside the classics.',
+                p5: 'More than anything, we believe a café is about the moments that happen around what’s on the table: the conversations, the laughter, the unexpected encounters and the time we choose to spend together. So take a seat, stay a while, and make yourself at home.',
+                signoff: 'Coco’s is here to be shared.',
+                f1: 'Fresh roasted beans', f2: 'Baked fresh every day', f3: 'A variety of dietary options', f4: 'Made with love',
+                visit: 'Visit us', shop: 'Order desserts'
+            },
+            lt: {
+                doc: "Mūsų istorija | Coco's Café", back: 'Į pradžią', title: 'Mūsų istorija',
+                lead: 'Mūsų bendruomenę vienija jauki erdvė ir meilė kavai.',
+                h1: 'Kaip viskas prasidėjo',
+                p1: 'Coco’s Café gimė iš paprastos idėjos – norėjome sukurti vietą, kurioje žmonės galėtų susiburti. Šiltą ir jaukią erdvę, kurioje galima susitikti su draugu, pasikalbėti, atrasti ką nors naujo ar tiesiog ramiai pabūti su puodeliu geros kavos. Nuo pat pradžių mūsų tikslas buvo ne tik atidaryti dar vieną kavinę, bet ir sukurti savo nedidelę bendruomenę.',
+                p2: 'Pavadinimas Coco atsirado vėliau – jį įkvėpė mano močiutė Colette. Jos šiluma, dosnumas ir jausmas, kad prie jos stalo visada atsiras vietos, tapo dvasia, kurią norėjome perkelti į kavinę. Coco – tai mūsų nedidelė duoklė tam jausmui: jaukumui, kai esi laukiamas, džiaugsmui dalytis maistu ir istorijomis, ir toms paprastoms akimirkoms, kurios kažkodėl išlieka atmintyje. Šiuo jausmu norime dalytis su kiekvienu, kuris užsuka pas mus.',
+                h2: 'Vieta, kurią galite vadinti namais',
+                p3: 'Norėjome, kad Coco’s būtų šiek tiek kitokia nuo pat akimirkos, kai įžengiate pro duris. Ne per daug nugludinta ar oficiali, o jauki, nuoširdi ir su savo charakteriu. Vieta, į kurią galite ateiti tokie, kokie esate, ir jaustis savi. Nesvarbu, ar užsukate rytinės kavos, įsitaisote su knyga, susitinkate ilgam pokalbiui, ar dalijatės torto gabalėliu – jums visada atsiras vietos.',
+                p4: 'Ta pati filosofija lemia ir tai, ką patiekiame. Mums rūpi gera kava, šviežiai pagamintas maistas ir apgalvoti ingredientai, bet taip pat norime, kad jie būtų prieinami ir malonūs visiems. Mūsų meniu kuriamas iš įvairovės, dosnumo ir trupučio nostalgijos: šalia klasikos rasite ir patiekalų be glitimo, kiaušinių ar pieno produktų bei augalinių variantų.',
+                p5: 'Labiausiai tikime, kad kavinė – tai akimirkos, kurios vyksta aplink tai, kas ant stalo: pokalbiai, juokas, netikėti susitikimai ir laikas, kurį pasirenkame praleisti kartu. Tad prisėskite, pabūkite ilgiau ir jauskitės kaip namie.',
+                signoff: 'Coco’s – tam, kad ja dalytumėmės.',
+                f1: 'Šviežiai skrudintos pupelės', f2: 'Kasdien kepami gaminiai', f3: 'Įvairūs mitybos pasirinkimai', f4: 'Gaminami su meile',
+                visit: 'Mus rasite', shop: 'Užsisakyti desertų'
+            }
+        };
+        let lang = 'en';
+        try { lang = localStorage.getItem('coco_lang') === 'lt' ? 'lt' : 'en'; } catch (e) {}
+        function apply() {
+            document.documentElement.lang = lang;
+            document.title = T[lang].doc;
+            document.querySelectorAll('[data-ab]').forEach(el => { el.textContent = T[lang][el.dataset.ab]; });
+            document.getElementById('aboutLangToggle').textContent = lang === 'en' ? 'LT' : 'EN';
+        }
+        document.getElementById('aboutLangToggle').addEventListener('click', () => {
+            lang = lang === 'en' ? 'lt' : 'en';
+            try { localStorage.setItem('coco_lang', lang); } catch (e) {}
+            apply();
+        });
+        apply();
+    })();
+    </script>
+    <script src="../js/topnav.js"></script>
+</body>
+</html>
