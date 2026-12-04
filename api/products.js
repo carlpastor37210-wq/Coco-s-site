@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import defaultProducts from './_default-products.js';
+import { CLOSED_KEY, DEFAULT_CLOSED, cleanClosed, loadClosed } from './_closed-days.js';
 
 // Products are stored in Upstash Redis (Vercel → Storage → Upstash for Redis).
 // Connecting the database to the project adds these env vars automatically.
@@ -87,18 +88,18 @@ export default async function handler(req, res) {
 
   if (!REDIS_URL || !REDIS_TOKEN) {
     if (req.method === 'GET') {
-      return res.status(200).json({ products: defaultProducts, categories: DEFAULT_CATEGORIES, source: 'default', storage: false });
+      return res.status(200).json({ products: defaultProducts, categories: DEFAULT_CATEGORIES, closed: DEFAULT_CLOSED, source: 'default', storage: false });
     }
     return res.status(500).json({ success: false, message: 'Database is not connected. Add Upstash Redis in Vercel → Storage.' });
   }
 
   try {
     if (req.method === 'GET') {
-      const [stored, categories] = await Promise.all([redis(['GET', KEY]), loadCategories()]);
+      const [stored, categories, closed] = await Promise.all([redis(['GET', KEY]), loadCategories(), loadClosed()]);
       if (stored) {
-        return res.status(200).json({ products: JSON.parse(stored), categories, source: 'saved', storage: true });
+        return res.status(200).json({ products: JSON.parse(stored), categories, closed, source: 'saved', storage: true });
       }
-      return res.status(200).json({ products: defaultProducts, categories, source: 'default', storage: true });
+      return res.status(200).json({ products: defaultProducts, categories, closed, source: 'default', storage: true });
     }
 
     if (!ADMIN_PASSWORD) {
@@ -128,6 +129,11 @@ export default async function handler(req, res) {
         const categories = cleanCategories(req.body.categories);
         if (!categories) return res.status(400).json({ success: false, message: 'Keep at least one shop section.' });
         await redis(['SET', CATS_KEY, JSON.stringify(categories)]);
+      }
+      if (req.body.closed !== undefined) {
+        const closed = cleanClosed(req.body.closed);
+        if (!closed) return res.status(400).json({ success: false, message: 'Invalid closed days.' });
+        await redis(['SET', CLOSED_KEY, JSON.stringify(closed)]);
       }
       await redis(['SET', KEY, JSON.stringify(tidy)]);
       return res.status(200).json({ success: true, count: products.length });

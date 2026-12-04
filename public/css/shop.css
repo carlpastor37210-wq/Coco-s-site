@@ -1175,3 +1175,9 @@ section[hidden] { display: none !important; }
 .skeleton-line--title { height: 20px; width: 60%; }
 @keyframes shop-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+
+/* Closed days (set in admin) */
+.closed-hint { margin: 0 0 0.6rem; padding: 0.5rem 0.75rem; border-radius: 10px; background: rgba(196,132,139,0.12); font-size: 0.82rem; color: var(--dark); font-family: var(--font-body); }
+.closed-hint i { margin-right: 0.35rem; color: var(--secondary); }
+.date-error { display: block; margin-top: 0.3rem; font-size: 0.78rem; color: #b00020; font-family: var(--font-body); }
+.date-error[hidden], .closed-hint[hidden] { display: none; }

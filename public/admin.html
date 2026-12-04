@@ -366,6 +366,15 @@
         .cat-count { font-size: 0.8rem; color: var(--gray); white-space: nowrap; min-width: 70px; text-align: right; }
         .cat-tools { display: inline-flex; gap: 0.25rem; }
         @media (max-width: 600px) { .cat-row { grid-template-columns: 1fr 1fr; } .cat-count { text-align: left; } }
+        .weekday-picks { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; }
+        .weekday-picks label { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.75rem; border: 2px solid rgba(0,136,140,0.2); border-radius: 999px; cursor: pointer; font-size: 0.88rem; user-select: none; }
+        .weekday-picks label.on { background: var(--secondary); border-color: var(--secondary); color: #fff; }
+        .weekday-picks input { display: none; }
+        .closed-row { display: grid; grid-template-columns: auto auto 1fr auto; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
+        .closed-row input { padding: 0.5rem 0.65rem; border: 2px solid rgba(0,136,140,0.2); border-radius: 10px; font-family: inherit; font-size: 0.88rem; background: var(--light); box-sizing: border-box; width: 100%; }
+        .closed-row.past { opacity: 0.5; }
+        .closed-sub { font-size: 0.82rem; color: var(--gray); margin: 0 0 0.4rem; }
+        @media (max-width: 600px) { .closed-row { grid-template-columns: 1fr 1fr; } }
         /* ---- TOAST ---- */
         .toast {
             position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%) translateY(100px);
@@ -436,6 +445,24 @@
                 <p class="help-text" style="margin:0 0 0.75rem">These are the filter buttons in the shop (e.g. Cakes, Add-ons). Sections with no desserts in them are hidden in the shop. Put a dessert in a section with its <b>Section</b> dropdown.</p>
                 <div id="catsList"></div>
                 <button class="add-variant-btn" style="margin-top:0.6rem" onclick="addCategory()">+ Add section</button>
+            </div>
+        </div>
+
+        <div class="admin-card cats-card" id="closedCard">
+            <div class="admin-card-header" onclick="document.getElementById('closedCard').classList.toggle('expanded')">
+                <div class="card-header-left">
+                    <span class="card-name">Closed days</span>
+                    <span class="cats-summary" id="closedSummary"></span>
+                </div>
+                <div class="card-meta"><i class="fas fa-chevron-down card-toggle-icon"></i></div>
+            </div>
+            <div class="admin-card-body">
+                <p class="help-text" style="margin:0 0 0.75rem">Customers can't choose these days for pick-up in the shop. Press <b>Save All Changes</b> afterwards.</p>
+                <p class="closed-sub"><b>Every week</b> — tap the days you're closed:</p>
+                <div class="weekday-picks" id="weekdayPicks"></div>
+                <p class="closed-sub"><b>Holidays and other days</b> — for one day, leave "until" the same as "from":</p>
+                <div id="closedList"></div>
+                <button class="add-variant-btn" style="margin-top:0.6rem" onclick="addClosedDate()">+ Add closed day(s)</button>
             </div>
         </div>
 
@@ -684,6 +711,7 @@ async function loadProducts() {
     const data = await res.json();
     products = data.products || [];
     if (Array.isArray(data.categories) && data.categories.length) shopCategories = data.categories;
+    if (data.closed && typeof data.closed === 'object') closedDays = { weekdays: data.closed.weekdays || [], dates: data.closed.dates || [] };
     products.forEach(normaliseSizes);
 
     // One-time migration: products edited before the server existed lived only in this browser.
@@ -713,7 +741,7 @@ async function saveAllProducts() {
         const res = await fetch('/api/products', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json', 'x-admin-password': getPassword() },
-            body: JSON.stringify({ products: (products.forEach(syncSizePrice), products), categories: shopCategories })
+            body: JSON.stringify({ products: (products.forEach(syncSizePrice), products), categories: shopCategories, closed: tidyClosed() })
         });
         const data = await res.json().catch(() => ({}));
         if (res.status === 401) { alert('Your session expired. Please log in again.'); logout(); return; }
@@ -742,6 +770,7 @@ async function loadAdmin() {
         await loadProducts();
         renderProductList();
         renderCategories();
+        renderClosedDays();
         refreshLtBox();
     } catch (e) {
         document.getElementById('productList').innerHTML = '<p style="color:#c00">Could not load products. Refresh to try again.</p>';
@@ -1995,6 +2024,80 @@ function deleteCategory(i) {
     inIt.forEach(p => { p.category = target.id; });
     shopCategories.splice(i, 1);
     renderCategories(); renderProductList(); markUnsaved();
+}
+
+// ============================================
+// CLOSED DAYS (no pick-ups on these days)
+// ============================================
+let closedDays = { weekdays: [], dates: [] };
+const WEEKDAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
+
+function todayYmd() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function tidyClosed() {
+    const dates = closedDays.dates
+        .filter(d => d.from)
+        .map(d => { let from = d.from, to = d.to || d.from; if (to < from) [from, to] = [to, from]; return { from, to, note: d.note || '' }; })
+        .sort((a, b) => a.from.localeCompare(b.from));
+    return { weekdays: closedDays.weekdays.slice(), dates };
+}
+
+function renderClosedDays() {
+    const picks = document.getElementById('weekdayPicks');
+    if (!picks) return;
+    picks.innerHTML = WEEKDAYS.map(([n, label]) => {
+        const on = closedDays.weekdays.includes(n);
+        return `<label class="${on ? 'on' : ''}"><input type="checkbox" ${on ? 'checked' : ''} onchange="toggleClosedWeekday(${n}, this.checked)">${label}</label>`;
+    }).join('');
+    const today = todayYmd();
+    document.getElementById('closedList').innerHTML = closedDays.dates.length ? closedDays.dates.map((d, i) => `
+        <div class="closed-row ${(d.to || d.from) && (d.to || d.from) < today ? 'past' : ''}">
+            <input type="date" value="${attr(d.from)}" title="From" onchange="setClosedDate(${i}, 'from', this.value)">
+            <input type="date" value="${attr(d.to || d.from)}" title="Until" onchange="setClosedDate(${i}, 'to', this.value)">
+            <input type="text" value="${attr(d.note)}" placeholder="Note, e.g. Christmas" maxlength="60" oninput="setClosedDate(${i}, 'note', this.value, true)">
+            <button class="icon-btn danger" title="Remove" onclick="removeClosedDate(${i})">✕</button>
+        </div>`).join('') : '<p class="closed-sub">No holidays added.</p>';
+    updateClosedSummary();
+}
+
+function updateClosedSummary() {
+    const days = WEEKDAYS.filter(([n]) => closedDays.weekdays.includes(n)).map(([, l]) => l + 's');
+    const upcoming = closedDays.dates.filter(d => d.from && (d.to || d.from) >= todayYmd()).length;
+    const parts = [];
+    if (days.length) parts.push(days.join(', '));
+    if (upcoming) parts.push(upcoming + ' holiday' + (upcoming === 1 ? '' : 's') + ' coming up');
+    document.getElementById('closedSummary').textContent = parts.join(' · ') || 'Open every day';
+}
+
+function toggleClosedWeekday(n, on) {
+    closedDays.weekdays = closedDays.weekdays.filter(x => x !== n);
+    if (on) closedDays.weekdays.push(n);
+    renderClosedDays(); markUnsaved();
+}
+
+function setClosedDate(i, field, value, quiet) {
+    const d = closedDays.dates[i];
+    d[field] = value;
+    if (field === 'from' && (!d.to || d.to < value)) d.to = value;
+    markUnsaved();
+    if (quiet) updateClosedSummary(); else renderClosedDays();
+}
+
+function addClosedDate() {
+    closedDays.dates.push({ from: '', to: '', note: '' });
+    document.getElementById('closedCard').classList.add('expanded');
+    renderClosedDays(); markUnsaved();
+    const rows = document.querySelectorAll('#closedList .closed-row');
+    const input = rows[rows.length - 1] && rows[rows.length - 1].querySelector('input');
+    if (input) input.focus();
+}
+
+function removeClosedDate(i) {
+    closedDays.dates.splice(i, 1);
+    renderClosedDays(); markUnsaved();
 }
 
 // ============================================

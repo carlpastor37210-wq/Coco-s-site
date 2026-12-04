@@ -231,6 +231,58 @@ function earliestOrderDate() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+// Days the café is closed for pick-up (set in admin). Loaded with the products.
+let closedDays = { weekdays: [1], dates: [] };
+const WEEKDAY_NAMES = {
+  en: ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'],
+  lt: ['sekmadieniais', 'pirmadieniais', 'antradieniais', 'trečiadieniais', 'ketvirtadieniais', 'penktadieniais', 'šeštadieniais']
+};
+
+function isClosedDate(ymd) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd || '')) return false;
+  const day = new Date(ymd + 'T00:00:00Z').getUTCDay();
+  if ((closedDays.weekdays || []).includes(day)) return true;
+  return (closedDays.dates || []).some(d => ymd >= d.from && ymd <= (d.to || d.from));
+}
+
+function formatShortDate(ymd) {
+  const d = new Date(ymd + 'T12:00:00Z');
+  return d.toLocaleDateString(currentLang === 'lt' ? 'lt-LT' : 'en-GB', { day: 'numeric', month: currentLang === 'lt' ? 'long' : 'short', timeZone: 'UTC' });
+}
+
+// "Closed on Mondays and 24–26 Dec, 1 Jan": only days still to come
+function renderClosedHint() {
+  const box = document.getElementById('closedHint');
+  if (!box) return;
+  const lang = currentLang === 'lt' ? 'lt' : 'en';
+  const days = [1, 2, 3, 4, 5, 6, 0].filter(n => (closedDays.weekdays || []).includes(n)).map(n => WEEKDAY_NAMES[lang][n]);
+  const earliest = earliestOrderDate();
+  const dates = (closedDays.dates || []).filter(d => (d.to || d.from) >= earliest).slice(0, 8)
+    .map(d => d.to && d.to !== d.from ? `${formatShortDate(d.from)} – ${formatShortDate(d.to)}` : formatShortDate(d.from));
+  const parts = [];
+  if (days.length) parts.push(days.join(', '));
+  if (dates.length) parts.push(dates.join(', '));
+  if (!parts.length) { box.hidden = true; return; }
+  box.innerHTML = '<i class="fas fa-calendar-xmark"></i>';
+  box.appendChild(document.createTextNode(lang === 'lt'
+    ? `Nedirbame ${parts.join(' ir ').replace(/\.$/, '')}. Šių dienų pasirinkti negalima.`
+    : `We're closed on ${parts.join(' and on ')}. These days can't be chosen.`));
+  box.hidden = false;
+}
+
+function checkPickupDate() {
+  const input = document.getElementById('pickupDate');
+  const err = document.getElementById('pickupDateError');
+  if (!input) return true;
+  const closed = isClosedDate(input.value);
+  if (err) {
+    err.textContent = currentLang === 'lt' ? 'Tą dieną nedirbame. Pasirinkite kitą datą.' : "We're closed that day. Please pick another date.";
+    err.hidden = !closed;
+  }
+  if (closed) input.value = '';
+  return !closed;
+}
+
 // Shop sections (filter buttons). Managed in admin; these are the starting ones.
 let shopCategories = [
   { id: 'cakes', name: { en: 'Cakes', lt: 'Tortai' } },
@@ -259,10 +311,13 @@ async function fetchProducts() {
     const data = await res.json();
     if (Array.isArray(data.products)) productsCache = data.products;
     if (Array.isArray(data.categories) && data.categories.length) shopCategories = data.categories;
+    if (data.closed && typeof data.closed === 'object') closedDays = { weekdays: data.closed.weekdays || [], dates: data.closed.dates || [] };
   } catch (e) {
     console.error('Could not load products, showing defaults', e);
   }
   productsLoaded = true;
+  renderClosedHint();
+  checkPickupDate();
   renderProducts(activeFilter);
 }
 
@@ -632,6 +687,10 @@ function validateOrder(formData) {
         : `Orders need at least 3 days' notice. The earliest pick-up date is ${earliestOrderDate()}.`);
       return false;
     }
+    if (isClosedDate(formData.pickupDate)) {
+      alert(currentLang === 'lt' ? 'Tą dieną nedirbame. Pasirinkite kitą datą.' : "We're closed that day. Please pick another date.");
+      return false;
+    }
     if (!formData.pickupTime) { alert('Please select a pickup time.'); return false; }
   } else {
     if (!formData.deliveryDate) { alert('Please select a delivery date.'); return false; }
@@ -734,6 +793,7 @@ function initializeShop() {
       localStorage.setItem('coco_lang', currentLang);
       langBtn.textContent = otherLang();
       applyTranslations();
+      renderClosedHint();
     });
   }
 
@@ -872,9 +932,13 @@ function initializeShop() {
 
   // Orders need 3 days' notice: the earliest date you can pick is 3 days from today
   const earliest = earliestOrderDate();
-  if (el('pickupDate')) el('pickupDate').min = earliest;
+  if (el('pickupDate')) {
+    el('pickupDate').min = earliest;
+    el('pickupDate').addEventListener('change', checkPickupDate);
+  }
   if (el('deliveryDate')) el('deliveryDate').min = earliest;
 
+  renderClosedHint();
   updateSummary();
 }
 

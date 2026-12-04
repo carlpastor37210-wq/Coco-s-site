@@ -1,3 +1,5 @@
+import { loadClosed, isClosedDate } from './_closed-days.js';
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -36,6 +38,15 @@ export default async function handler(req, res) {
       earliest.setUTCDate(earliest.getUTCDate() + 3);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(dateWanted) || dateWanted < earliest.toISOString().slice(0, 10)) {
         return res.status(400).json({ success: false, message: `Orders need at least 3 days' notice. The earliest date is ${earliest.toISOString().slice(0, 10)}.` });
+      }
+    }
+
+    // No pick-ups on days the café is closed (set in admin)
+    if (dateWanted) {
+      let closed = null;
+      try { closed = await loadClosed(); } catch (e) { console.error('Could not load closed days', e); }
+      if (isClosedDate(closed, dateWanted)) {
+        return res.status(400).json({ success: false, message: `We're closed on ${dateWanted}. Please pick another date.` });
       }
     }
 
