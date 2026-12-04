@@ -48,7 +48,11 @@ export default async function handler(req, res) {
 
     // Build items list for email
     const itemsList = items
-      .map(item => `• ${item.name} x${item.quantity} — €${(item.price * item.quantity).toFixed(2)}`)
+      .map(item => {
+        const name = item.name || (item.id != null ? `Product #${item.id}` : 'Unknown product');
+        const size = item.size && item.size !== 'Standard' ? ` (${item.size})` : '';
+        return `• ${name}${size} x${item.quantity} — €${(item.price * item.quantity).toFixed(2)}`;
+      })
       .join('\n');
 
     const orderDetails = orderType === 'delivery'
