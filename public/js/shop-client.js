@@ -494,7 +494,7 @@ function addToCart(productId, variantIndex) {
   if (existing) {
     existing.quantity += 1;
   } else {
-    cart.push({ key, id: p.id, name: p.name, price: finalPrice, size: sizeLabel, quantity: 1 });
+    cart.push({ key, id: p.id, name: p.name_en || p.name || p.name_lt, price: finalPrice, size: sizeLabel, quantity: 1 });
   }
 
   saveCart();
@@ -665,7 +665,12 @@ async function handleCheckoutSubmit(e) {
     customerEmail: el('customerEmail').value.trim(),
     customerPhone: el('customerPhone').value.trim(),
     orderType,
-    items: cart.map(i => ({ name: i.name, size: i.size, price: i.price, quantity: i.quantity })),
+    items: cart.map(i => {
+      // Email always uses the English name, looked up live so older carts work too
+      const live = getProducts().find(p => p.id == i.id);
+      const name = (live && (live.name_en || live.name || live.name_lt)) || i.name || ("Product #" + i.id);
+      return { id: i.id, name, size: i.size, price: i.price, quantity: i.quantity };
+    }),
     subtotal: getCartTotal()
   };
 
