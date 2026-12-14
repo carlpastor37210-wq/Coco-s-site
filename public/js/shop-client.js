@@ -43,6 +43,10 @@ const translations = {
     customCardText: "We also bake to order. Tell us what you have in mind and we'll get back to you.",
     customCardBtn: "Email us",
     pickDateFirst: "Choose a date first",
+    customSize: "Custom size",
+    customSizeOption: "Custom size – price on request",
+    priceOnRequest: "Price on request",
+    customSizeNote: "We'll contact you about the size and price.",
     decoFor: "for",
     decoAdd: "Add",
     decoSmall: "small cake",
@@ -103,6 +107,10 @@ const translations = {
     customCardText: "Kepame ir pagal užsakymą. Parašykite, ko norėtumėte, ir mes su jumis susisieksime.",
     customCardBtn: "Parašykite mums",
     pickDateFirst: "Pirmiausia pasirinkite datą",
+    customSize: "Individualus dydis",
+    customSizeOption: "Individualus dydis – kaina sutartinė",
+    priceOnRequest: "Kaina sutartinė",
+    customSizeNote: "Susisieksime su jumis dėl dydžio ir kainos.",
     decoFor: "Tortui:",
     decoAdd: "Pridėti",
     decoSmall: "mažam tortui",
@@ -364,6 +372,37 @@ function checkPickupDate() {
 }
 
 // ============================================
+// SIZE NAMES — English label, Lithuanian label (from admin, or translated)
+// ============================================
+const CUSTOM_SIZE = 'Custom size';
+
+function autoLt(label) {
+  return String(label || '')
+    .replace(/\bExtra large\b/gi, 'Labai didelis')
+    .replace(/\bSmall\b/gi, 'Mažas')
+    .replace(/\bMedium\b/gi, 'Vidutinis')
+    .replace(/\bLarge\b/gi, 'Didelis')
+    .replace(/\bSlice\b/gi, 'Gabalėlis')
+    .replace(/\bWhole\b/gi, 'Visas')
+    .replace(/\bpax\b/gi, 'asm.');
+}
+
+function sizeName(v, lang = currentLang) {
+  if (!v) return '';
+  if (lang === 'lt') return (v.label_lt && v.label_lt.trim()) || autoLt(v.label);
+  return v.label || '';
+}
+
+// The size shown for a cart line, in the current language
+function sizeText(item, lang = currentLang) {
+  if (!item.size || item.size === 'Standard') return '';
+  if (item.custom) return translations[lang].customSize;
+  const p = productOf(item);
+  const v = p && p.variants && p.variants.find(x => x.label === item.size);
+  return v ? sizeName(v, lang) : (lang === 'lt' ? autoLt(item.size) : item.size);
+}
+
+// ============================================
 // CAKE DECORATION — suggested in the cart under each cake without one (set in admin)
 // ============================================
 let decoration = { enabled: false, name: { en: '', lt: '' }, priceSmall: 0, priceLarge: 0 };
@@ -374,7 +413,7 @@ function productOf(item) {
 }
 
 function isCakeLine(item) {
-  if (item.deco) return false;
+  if (item.deco || item.custom) return false;
   const p = productOf(item);
   return !!(p && p.hasVariants && p.variants && p.variants.length);
 }
@@ -658,11 +697,18 @@ function openProductModal(productId) {
     variantSection.style.display = 'block';
     variantLabel.textContent = t('selectSize');
     variantSelect.innerHTML = `<option value="" disabled selected>${t('chooseSize')}</option>` +
-      p.variants.map((v, i) => `<option value="${i}">${v.label} – ${euro(variantPrice(p, v))}</option>`).join('');
+      p.variants.map((v, i) => `<option value="${i}">${sizeName(v)} – ${euro(variantPrice(p, v))}</option>`).join('') +
+      `<option value="custom">${t('customSizeOption')}</option>`;
     priceEl.textContent = t('chooseSizePrice');
     priceEl.classList.add('price-pending');
     addBtn.disabled = true;
     variantSelect.onchange = () => {
+      if (variantSelect.value === 'custom') {
+        priceEl.textContent = t('priceOnRequest');
+        priceEl.classList.remove('price-pending');
+        addBtn.disabled = false;
+        return;
+      }
       const v = p.variants[parseInt(variantSelect.value, 10)];
       if (!v) return;
       priceEl.textContent = euro(variantPrice(p, v));
@@ -712,8 +758,12 @@ function addToCart(productId, variantIndex) {
 
   let finalPrice = p.price;
   let sizeLabel = 'Standard';
+  const custom = variantIndex === 'custom';
 
-  if (p.hasVariants && p.variants && p.variants.length > 0) {
+  if (custom) {
+    finalPrice = 0;              // price agreed later by email/phone
+    sizeLabel = CUSTOM_SIZE;
+  } else if (p.hasVariants && p.variants && p.variants.length > 0) {
     const vi = variantIndex !== undefined ? variantIndex : 0;
     const variant = p.variants[vi];
     if (variant) {
@@ -727,7 +777,7 @@ function addToCart(productId, variantIndex) {
   if (existing) {
     existing.quantity += 1;
   } else {
-    cart.push({ key, id: p.id, name: p.name_en || p.name || p.name_lt, price: finalPrice, size: sizeLabel, quantity: 1 });
+    cart.push({ key, id: p.id, name: p.name_en || p.name || p.name_lt, price: finalPrice, size: sizeLabel, quantity: 1, ...(custom ? { custom: true } : {}) });
   }
 
   saveCart();
@@ -763,20 +813,24 @@ function clearCart() {
   updateCartUI();
 }
 
-// One suggestion row per cake that has no decoration yet
-function decorationNudges() {
-  if (!decoActive()) return '';
-  return cart.filter(i => isCakeLine(i) && !cart.some(d => d.deco && d.forKey === i.key)).map(i => {
-    const size = cakeSize(i);
-    return `
-    <div class="deco-nudge">
-      <div class="deco-nudge-info">
-        <div class="deco-nudge-title">+ ${decoName(currentLang)} (${t(size === 'large' ? 'decoLarge' : 'decoSmall')}) · <span class="deco-price">${money(decoPrice(size))}</span></div>
-        <div class="deco-nudge-sub">${t('decoFor')} ${itemName(i)}${i.size && i.size !== 'Standard' ? ' (' + i.size + ')' : ''}</div>
-      </div>
-      <button class="deco-add-btn" data-action="add-deco" data-key="${String(i.key).replace(/"/g, '&quot;')}">${t('decoAdd')}</button>
+// Small suggestion line right under a cake that has no decoration yet
+function decorationNudge(cake) {
+  if (!decoActive() || !isCakeLine(cake) || cart.some(d => d.deco && d.forKey === cake.key)) return '';
+  const size = cakeSize(cake);
+  return `
+    <div class="cart-addon cart-addon--nudge">
+      <span class="cart-addon-text">+ ${decoName(currentLang)} <span class="deco-price">${money(decoPrice(size))}</span></span>
+      <button class="deco-add-btn" data-action="add-deco" data-key="${String(cake.key).replace(/"/g, '&quot;')}">${t('decoAdd')}</button>
     </div>`;
-  }).join('');
+}
+
+// A decoration already in the cart: a small line attached to its cake
+function decorationLine(item, index) {
+  return `
+    <div class="cart-addon">
+      <span class="cart-addon-text">↳ ${decoName(currentLang) || item.name} <span class="deco-price">${money(item.price * item.quantity)}</span></span>
+      <button class="remove-item" data-action="remove" data-index="${index}" aria-label="Remove">✕</button>
+    </div>`;
 }
 
 function updateCartUI() {
@@ -804,17 +858,22 @@ function updateCartUI() {
   if (checkoutBtn) checkoutBtn.disabled = false;
   if (clearCartBtn) clearCartBtn.style.display = 'block';
 
+  // each cake, then its decoration (or the suggestion to add one) attached underneath
   cartContainer.innerHTML = cart.map((item, index) => {
-    const displayName = itemName(item);
-    const cake = item.deco ? cart.find(c => c.key === item.forKey) : null;
-    const meta = item.deco ? `${t('decoFor')} ${cake ? itemName(cake) : ''}` : item.size;
+    if (item.deco) return '';
+    const size = sizeText(item);
+    const deco = cart.findIndex(d => d.deco && d.forKey === item.key);
+    const extra = deco >= 0 ? decorationLine(cart[deco], deco) : decorationNudge(item);
+    const each = item.custom ? t('priceOnRequest') : `${money(item.price)} ${currentLang === 'lt' ? 'vnt.' : 'each'}`;
+    const line = item.custom ? t('customSizeNote') : money(item.price * item.quantity);
 
     return `
+    <div class="cart-group">
     <div class="cart-item">
       <div class="cart-item-info">
-        <div class="cart-item-name">${displayName}</div>
-        <div class="cart-item-meta">${meta} • ${item.price.toFixed(2).replace('.', ',')} € each</div>
-        <div class="cart-item-price">${(item.price * item.quantity).toFixed(2).replace('.', ',')} €</div>
+        <div class="cart-item-name">${itemName(item)}</div>
+        <div class="cart-item-meta">${size ? size + ' • ' : ''}${each}</div>
+        <div class="cart-item-price${item.custom ? ' cart-item-price--note' : ''}">${line}</div>
       </div>
       <div class="cart-item-controls">
         <button class="qty-btn minus" data-action="decrease" data-index="${index}" aria-label="Decrease">−</button>
@@ -822,8 +881,9 @@ function updateCartUI() {
         <button class="qty-btn plus" data-action="increase" data-index="${index}" aria-label="Increase">+</button>
         <button class="remove-item" data-action="remove" data-index="${index}" aria-label="Remove">✕</button>
       </div>
+    </div>${extra}
     </div>
-  `}).join('') + decorationNudges();
+  `}).join('');
 
   cartTotal.textContent = getCartTotal().toFixed(2).replace('.', ',') + ' €';
 }
@@ -858,12 +918,13 @@ function updateSummary() {
   const summaryItems = el('summaryItems');
   if (summaryItems) {
     summaryItems.innerHTML = cart.map(item => {
-      const displayName = itemName(item);
-      
+      const displayName = item.deco ? '↳ ' + itemName(item) : itemName(item);
+      const size = sizeText(item);
+
       return `
-      <div class="summary-item">
-        <span>${displayName}${item.size && item.size !== 'Standard' ? ' ('+item.size+')' : ''} ×${item.quantity}</span>
-        <span>${(item.price * item.quantity).toFixed(2).replace('.', ',')} €</span>
+      <div class="summary-item${item.deco ? ' summary-item--addon' : ''}">
+        <span>${displayName}${size ? ' (' + size + ')' : ''} ×${item.quantity}</span>
+        <span>${item.custom ? t('priceOnRequest') : money(item.price * item.quantity)}</span>
       </div>
     `}).join('');
   }
@@ -929,7 +990,7 @@ async function handleCheckoutSubmit(e) {
         const forCake = cake ? ` for ${itemName(cake, 'en')}${cake.size && cake.size !== 'Standard' ? ' (' + cake.size + ')' : ''}` : '';
         return { id: i.id, name: itemName(i, 'en') + forCake, size: 'Standard', price: i.price, quantity: i.quantity };
       }
-      return { id: i.id, name: itemName(i, 'en'), size: i.size, price: i.price, quantity: i.quantity };
+      return { id: i.id, name: itemName(i, 'en'), size: i.size, price: i.price, quantity: i.quantity, ...(i.custom ? { custom: true } : {}) };
     }),
     subtotal: getCartTotal()
   };
@@ -1033,8 +1094,8 @@ function initializeShop() {
       const productId = modalAddBtn.dataset.productId;
       const variantSelect = el('modalVariantSelect');
       const hasSizes = variantSelect && variantSelect.options.length > 0;
-      const vi = hasSizes ? parseInt(variantSelect.value, 10) : 0;
-      if (hasSizes && isNaN(vi)) { variantSelect.focus(); return; }   // a size must be chosen first
+      const vi = hasSizes ? (variantSelect.value === 'custom' ? 'custom' : parseInt(variantSelect.value, 10)) : 0;
+      if (hasSizes && vi !== 'custom' && isNaN(vi)) { variantSelect.focus(); return; }   // a size must be chosen first
       addToCart(productId, vi);
       closeProductModal();
     });

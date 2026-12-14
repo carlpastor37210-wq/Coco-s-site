@@ -67,6 +67,7 @@ export default async function handler(req, res) {
       .map(item => {
         const name = item.name || (item.id != null ? `Product #${item.id}` : 'Unknown product');
         const size = item.size && item.size !== 'Standard' ? ` (${item.size})` : '';
+        if (item.custom) return `• ${name}${size} x${item.quantity} — PRICE TO BE AGREED (custom size: contact the customer)`;
         return `• ${name}${size} x${item.quantity} — €${(item.price * item.quantity).toFixed(2)}`;
       })
       .join('\n');

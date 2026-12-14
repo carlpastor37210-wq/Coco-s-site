@@ -1194,11 +1194,14 @@ section[hidden] { display: none !important; }
 .custom-order-line { margin: 0.35rem 0 0; font-size: 0.8rem; color: var(--gray); font-family: var(--font-body); }
 .custom-order-line a { color: var(--secondary); font-weight: 700; }
 
-/* Cake decoration suggestion in the cart */
-.deco-nudge { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; border: 1px dashed rgba(0,136,140,0.4); border-radius: 14px; padding: 0.65rem 1rem; background: var(--white); }
-.deco-nudge-info { flex: 1; min-width: 0; }
-.deco-nudge-title { font-weight: 700; font-size: 0.85rem; color: var(--dark); }
-.deco-nudge-sub { font-size: 0.76rem; color: var(--gray); margin-top: 0.1rem; font-family: var(--font-body); }
-.deco-add-btn { background: var(--secondary); color: var(--white); border: none; border-radius: 999px; padding: 0.4rem 0.95rem; font-weight: 700; font-size: 0.8rem; cursor: pointer; flex-shrink: 0; font-family: var(--font-body); }
-.deco-add-btn:hover { filter: brightness(1.1); }
-.deco-price { white-space: nowrap; color: var(--secondary); }
+/* Cart: a cake with its decoration (or the suggestion) attached underneath */
+.cart-group { display: flex; flex-direction: column; gap: 0.3rem; }
+.cart-addon { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-left: 1.1rem; padding: 0.3rem 0.4rem 0.3rem 0.75rem; border-left: 2px solid rgba(0,136,140,0.35); font-size: 0.78rem; color: var(--dark); font-family: var(--font-body); }
+.cart-addon--nudge { color: var(--gray); }
+.cart-addon-text { min-width: 0; }
+.cart-addon .remove-item { transform: scale(0.85); }
+.deco-price { white-space: nowrap; color: var(--secondary); font-weight: 700; margin-left: 0.25rem; }
+.deco-add-btn { background: transparent; color: var(--secondary); border: 1.5px solid var(--secondary); border-radius: 999px; padding: 0.15rem 0.7rem; font-weight: 700; font-size: 0.74rem; cursor: pointer; flex-shrink: 0; font-family: var(--font-body); }
+.deco-add-btn:hover { background: var(--secondary); color: var(--white); }
+.cart-item-price--note { font-size: 0.76rem; font-weight: 400; color: var(--gray); }
+.summary-item--addon { font-size: 0.85em; color: var(--gray); padding-left: 0.8rem; }

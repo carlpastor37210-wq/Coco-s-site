@@ -171,7 +171,7 @@
         .variants-editor.visible { display: block; }
 
         .variant-row {
-            display: grid; grid-template-columns: 1fr auto auto;
+            display: grid; grid-template-columns: 1fr 1fr auto auto;
             gap: 0.5rem; align-items: center; margin-bottom: 0.5rem;
         }
         .variant-row input {
@@ -179,6 +179,7 @@
             border-radius: 8px; font-size: 0.85rem; background: var(--light);
         }
         .variant-row input:focus { outline: none; border-color: var(--secondary); background: var(--white); }
+        @media (max-width: 600px) { .variant-row { grid-template-columns: 1fr 1fr; } }
         .variant-price-input { width: 90px !important; }
         .remove-variant-btn {
             background: none; border: none; color: var(--primary); cursor: pointer;
@@ -720,7 +721,7 @@ function variantPrice(p, v) {
 }
 function normaliseSizes(p) {
     if (!Array.isArray(p.variants)) p.variants = [];
-    p.variants = p.variants.map(v => ({ label: v.label || '', price: variantPrice(p, v) }));
+    p.variants = p.variants.map(v => ({ label: v.label || '', label_lt: v.label_lt || '', price: variantPrice(p, v) }));
     syncSizePrice(p);
 }
 // For products with sizes, the product's own price is just the cheapest size (used for sorting/labels)
@@ -908,7 +909,7 @@ function renderProductList() {
 
                 <div class="variants-editor ${p.hasVariants?'visible':''}" id="variantsEditor-${p.id}">
                     <div style="font-size:0.8rem;color:var(--gray);margin-bottom:0.5rem;padding-top:0.25rem;">
-                        Write the full price of each size, e.g. Slice 4.50, Small 25, Large 40.
+                        Write the full price of each size, e.g. Slice 4.50, Small 25, Large 40. The shop also adds a <b>Custom size</b> option with no price, so people can ask for something else.
                     </div>
                     <div id="variantRows-${p.id}">
                         ${(p.variants||[]).map((v,vi) => variantRowHtml(p.id, vi, v)).join('')}
@@ -945,8 +946,11 @@ function renderProductList() {
 function variantRowHtml(productId, variantIndex, variant) {
     return `
         <div class="variant-row" id="vrow-${productId}-${variantIndex}">
-            <input type="text" value="${escHtml(variant.label)}" placeholder="Size label (e.g. Medium)"
+            <input type="text" value="${escHtml(variant.label)}" placeholder="Size (EN), e.g. Small (8-10 pax)"
                 onchange="updateVariant(${productId},${variantIndex},'label',this.value)">
+            <input type="text" value="${escHtml(variant.label_lt || '')}" placeholder="Dydis (LT), pvz. Mažas (8-10 asm.)"
+                title="Lithuanian name of this size. Left empty, the shop translates Small/Medium/Large automatically."
+                onchange="updateVariant(${productId},${variantIndex},'label_lt',this.value)">
             <input type="number" class="variant-price-input" value="${variant.price ?? ''}" step="0.10" min="0"
                 placeholder="Price €" title="Full price of this size in €" onchange="updateVariant(${productId},${variantIndex},'price',parseFloat(this.value)||0)">
             <button class="remove-variant-btn" onclick="removeVariant(${productId},${variantIndex})">
@@ -1026,7 +1030,7 @@ function addVariant(productId) {
     if (!p) return;
     if (!p.variants) p.variants = [];
     const vi = p.variants.length;
-    p.variants.push({ label: '', price: '' });
+    p.variants.push({ label: '', label_lt: '', price: '' });
     const rowsEl = document.getElementById(`variantRows-${productId}`);
     rowsEl.insertAdjacentHTML('beforeend', variantRowHtml(productId, vi, p.variants[vi]));
     markUnsaved();

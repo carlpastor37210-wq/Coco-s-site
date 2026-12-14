@@ -5,10 +5,10 @@
   const root = inPages ? '../' : '';
   const LINKS = [
     { href: root + 'index.html', key: 'home', match: /\/(index\.html)?$/ },
-    { href: root + 'pages/about.html', key: 'about', match: /about/ },
+    { href: root + 'shop.html', key: 'shop', match: /shop/ },
     { href: root + 'pages/drinks.html', key: 'menu', match: /drinks/ },
     { href: root + 'pages/events.html', key: 'events', match: /events/ },
-    { href: root + 'shop.html', key: 'shop', match: /shop/ },
+    { href: root + 'pages/about.html', key: 'about', match: /about/ },
     { href: root + 'index.html#contact', key: 'contact', match: /^$/ }
   ];
   const T = {
