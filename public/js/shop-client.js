@@ -37,7 +37,16 @@ const translations = {
     deliveryAddress: "Delivery Address *",
     deliveryDate: "Delivery Date *",
     specialRequests: "Special Requests",
-    specialRequestsPlaceholder: "E.g., extra napkins, specific dietary requirements, gift wrapping...",
+    customOrderLine: "Need something custom?",
+    customOrderLink: "Email us",
+    customCardTitle: "Can't find what you're looking for?",
+    customCardText: "We also bake to order. Tell us what you have in mind and we'll get back to you.",
+    customCardBtn: "Email us",
+    pickDateFirst: "Choose a date first",
+    decoFor: "for",
+    decoAdd: "Add",
+    decoSmall: "small cake",
+    decoLarge: "large cake",
     orderSummary: "Order Summary",
     deliveryLabel: "Delivery:",
     total: "Total:",
@@ -88,7 +97,16 @@ const translations = {
     deliveryAddress: "Pristatymo adresas *",
     deliveryDate: "Pristatymo data *",
     specialRequests: "Ypatingi pageidavimai",
-    specialRequestsPlaceholder: "Pvz., papildomos servetėlės, specialūs mitybos reikalavimai, dovanų pakavimas...",
+    customOrderLine: "Reikia kažko ypatingo?",
+    customOrderLink: "Parašykite mums",
+    customCardTitle: "Neradote, ko ieškojote?",
+    customCardText: "Kepame ir pagal užsakymą. Parašykite, ko norėtumėte, ir mes su jumis susisieksime.",
+    customCardBtn: "Parašykite mums",
+    pickDateFirst: "Pirmiausia pasirinkite datą",
+    decoFor: "Tortui:",
+    decoAdd: "Pridėti",
+    decoSmall: "mažam tortui",
+    decoLarge: "dideliam tortui",
     orderSummary: "Užsakymo suvestinė",
     deliveryLabel: "Pristatymas:",
     total: "Viso:",
@@ -123,6 +141,10 @@ function applyTranslations() {
   });
   renderProducts(activeFilter || 'all');
   updateCartUI();
+  renderPickupTimes();
+  renderClosedHint();
+  updateCustomLinks();
+  if (typeof updateSummary === 'function') updateSummary();
 }
 
 // ============================================
@@ -231,18 +253,63 @@ function earliestOrderDate() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-// Days the café is closed for pick-up (set in admin). Loaded with the products.
-let closedDays = { weekdays: [1], dates: [] };
+// Opening hours for pick-up (set in admin). Loaded with the products.
+let closedDays = { weekdays: [1], hours: {}, dates: [] };
+const DEFAULT_HOURS = { open: '10:00', close: '18:00' };
+const SLOT_MINUTES = 120;   // pick-up windows of 2 hours
 const WEEKDAY_NAMES = {
   en: ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'],
   lt: ['sekmadieniais', 'pirmadieniais', 'antradieniais', 'trečiadieniais', 'ketvirtadieniais', 'penktadieniais', 'šeštadieniais']
 };
+const isYmd = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
+const toMin = hm => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
+const toHm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+// { open, close } for a date, or null when closed. Special days win over the weekly plan.
+function hoursFor(ymd) {
+  if (!isYmd(ymd)) return null;
+  const special = (closedDays.dates || []).find(d => ymd >= d.from && ymd <= (d.to || d.from));
+  if (special) return special.open && special.close ? { open: special.open, close: special.close } : null;
+  const day = new Date(ymd + 'T00:00:00Z').getUTCDay();
+  if ((closedDays.weekdays || []).includes(day)) return null;
+  return (closedDays.hours && closedDays.hours[day]) || DEFAULT_HOURS;
+}
 
 function isClosedDate(ymd) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd || '')) return false;
-  const day = new Date(ymd + 'T00:00:00Z').getUTCDay();
-  if ((closedDays.weekdays || []).includes(day)) return true;
-  return (closedDays.dates || []).some(d => ymd >= d.from && ymd <= (d.to || d.from));
+  return isYmd(ymd) && !hoursFor(ymd);
+}
+
+// "10:00 - 12:00", "12:00 - 14:00", … ending at closing time
+function pickupSlots(ymd) {
+  const h = hoursFor(ymd);
+  if (!h) return [];
+  const slots = [];
+  const end = toMin(h.close);
+  for (let a = toMin(h.open); a < end; a += SLOT_MINUTES) {
+    const b = Math.min(a + SLOT_MINUTES, end);
+    if (b - a >= 30) slots.push(`${toHm(a)} - ${toHm(b)}`);
+  }
+  return slots;
+}
+
+function renderPickupTimes() {
+  const sel = document.getElementById('pickupTime');
+  const date = document.getElementById('pickupDate');
+  if (!sel) return;
+  const prev = sel.value;
+  const slots = date && date.value ? pickupSlots(date.value) : [];
+  sel.innerHTML = '';
+  const first = document.createElement('option');
+  first.value = '';
+  first.textContent = slots.length ? t('selectTime') : t('pickDateFirst');
+  sel.appendChild(first);
+  slots.forEach(s => {
+    const o = document.createElement('option');
+    o.value = s;
+    o.textContent = s;
+    sel.appendChild(o);
+  });
+  if (slots.includes(prev)) sel.value = prev;
 }
 
 function formatShortDate(ymd) {
@@ -250,23 +317,35 @@ function formatShortDate(ymd) {
   return d.toLocaleDateString(currentLang === 'lt' ? 'lt-LT' : 'en-GB', { day: 'numeric', month: currentLang === 'lt' ? 'long' : 'short', timeZone: 'UTC' });
 }
 
-// "Closed on Mondays and 24–26 Dec, 1 Jan": only days still to come
+function formatRange(d) {
+  return d.to && d.to !== d.from ? `${formatShortDate(d.from)} – ${formatShortDate(d.to)}` : formatShortDate(d.from);
+}
+
+// "Closed on Mondays and on 25 Dec. Special hours: 24 Dec 10:00–15:00": only days still to come
 function renderClosedHint() {
   const box = document.getElementById('closedHint');
   if (!box) return;
   const lang = currentLang === 'lt' ? 'lt' : 'en';
   const days = [1, 2, 3, 4, 5, 6, 0].filter(n => (closedDays.weekdays || []).includes(n)).map(n => WEEKDAY_NAMES[lang][n]);
   const earliest = earliestOrderDate();
-  const dates = (closedDays.dates || []).filter(d => (d.to || d.from) >= earliest).slice(0, 8)
-    .map(d => d.to && d.to !== d.from ? `${formatShortDate(d.from)} – ${formatShortDate(d.to)}` : formatShortDate(d.from));
-  const parts = [];
-  if (days.length) parts.push(days.join(', '));
-  if (dates.length) parts.push(dates.join(', '));
-  if (!parts.length) { box.hidden = true; return; }
+  const upcoming = (closedDays.dates || []).filter(d => (d.to || d.from) >= earliest);
+  const closedDates = upcoming.filter(d => !(d.open && d.close)).slice(0, 8).map(formatRange);
+  const special = upcoming.filter(d => d.open && d.close).slice(0, 6).map(d => `${formatRange(d)} ${d.open}–${d.close}`);
+  const closedParts = [];
+  if (days.length) closedParts.push(days.join(', '));
+  if (closedDates.length) closedParts.push(closedDates.join(', '));
+  const sentences = [];
+  if (closedParts.length) {
+    sentences.push(lang === 'lt'
+      ? `Nedirbame ${closedParts.join(' ir ').replace(/\.$/, '')}.`
+      : `We're closed on ${closedParts.join(' and on ')}.`);
+  }
+  if (special.length) {
+    sentences.push(lang === 'lt' ? `Kitokios darbo valandos: ${special.join(', ')}.` : `Special hours: ${special.join(', ')}.`);
+  }
+  if (!sentences.length) { box.hidden = true; return; }
   box.innerHTML = '<i class="fas fa-calendar-xmark"></i>';
-  box.appendChild(document.createTextNode(lang === 'lt'
-    ? `Nedirbame ${parts.join(' ir ').replace(/\.$/, '')}. Šių dienų pasirinkti negalima.`
-    : `We're closed on ${parts.join(' and on ')}. These days can't be chosen.`));
+  box.appendChild(document.createTextNode(sentences.join(' ')));
   box.hidden = false;
 }
 
@@ -280,7 +359,100 @@ function checkPickupDate() {
     err.hidden = !closed;
   }
   if (closed) input.value = '';
+  renderPickupTimes();
   return !closed;
+}
+
+// ============================================
+// CAKE DECORATION — suggested in the cart under each cake without one (set in admin)
+// ============================================
+let decoration = { enabled: false, name: { en: '', lt: '' }, priceSmall: 0, priceLarge: 0 };
+const money = v => Number(v).toFixed(2).replace('.', ',') + ' €';
+
+function productOf(item) {
+  return getProducts().find(p => p.id == item.id);
+}
+
+function isCakeLine(item) {
+  if (item.deco) return false;
+  const p = productOf(item);
+  return !!(p && p.hasVariants && p.variants && p.variants.length);
+}
+
+// The first size counts as a small cake, any bigger size as large
+function cakeSize(item) {
+  const p = productOf(item);
+  if (!p || !p.variants || p.variants.length < 2) return 'small';
+  return p.variants.findIndex(v => v.label === item.size) > 0 ? 'large' : 'small';
+}
+
+function decoPrice(size) {
+  return Number(size === 'large' ? decoration.priceLarge : decoration.priceSmall) || 0;
+}
+
+function decoName(lang) {
+  return (decoration.name && (decoration.name[lang] || decoration.name.en || decoration.name.lt)) || '';
+}
+
+function decoActive() {
+  return decoration.enabled && decoPrice('small') > 0 && decoPrice('large') > 0 && decoName('en');
+}
+
+function itemName(item, lang = currentLang) {
+  if (item.deco) {
+    return `${decoName(lang) || item.name} (${translations[lang][item.decoSize === 'large' ? 'decoLarge' : 'decoSmall']})`;
+  }
+  const p = productOf(item);
+  return (p && (p[`name_${lang}`] || p.name_en || p.name)) || item.name || ('#' + item.id);
+}
+
+function addDecoration(cakeKey) {
+  const cake = cart.find(i => i.key === cakeKey);
+  if (!cake || !decoActive() || cart.some(i => i.deco && i.forKey === cakeKey)) return;
+  const size = cakeSize(cake);
+  cart.splice(cart.indexOf(cake) + 1, 0, {
+    key: 'deco_' + cakeKey, deco: true, forKey: cakeKey, decoSize: size,
+    id: 'deco', name: decoName('en'), price: decoPrice(size), size: 'Standard', quantity: 1
+  });
+  saveCart();
+  updateCartUI();
+}
+
+// Drop decorations whose cake is gone, or all of them when the decoration is switched off
+function tidyDecorations() {
+  const before = cart.length;
+  cart = cart.filter(i => !i.deco || (decoActive() && cart.some(c => c.key === i.forKey)));
+  if (cart.length !== before) saveCart();
+}
+
+// ============================================
+// CUSTOM ORDERS — "Can't find it?" card and checkout line
+// ============================================
+function customOrderMailto() {
+  const subject = currentLang === 'lt' ? 'Pyrago užsakymo užklausa' : 'Custom order request';
+  return `mailto:info@kavinecoco.com?subject=${encodeURIComponent(subject)}`;
+}
+
+function updateCustomLinks() {
+  document.querySelectorAll('.custom-order-mail').forEach(a => { a.href = customOrderMailto(); });
+}
+
+function customOrderCard() {
+  const card = document.createElement('div');
+  card.className = 'menu-item custom-order-card';
+  card.innerHTML = `
+    <div class="custom-order-inner">
+      <i class="fas fa-cake-candles" aria-hidden="true"></i>
+      <span class="item-name"></span>
+      <p class="product-description"></p>
+      <a class="add-btn custom-order-mail"></a>
+    </div>`;
+  card.querySelector('.item-name').textContent = t('customCardTitle');
+  card.querySelector('.product-description').textContent = t('customCardText');
+  const link = card.querySelector('a');
+  link.textContent = t('customCardBtn');
+  link.href = customOrderMailto();
+  return card;
 }
 
 // Shop sections (filter buttons). Managed in admin; these are the starting ones.
@@ -311,14 +483,18 @@ async function fetchProducts() {
     const data = await res.json();
     if (Array.isArray(data.products)) productsCache = data.products;
     if (Array.isArray(data.categories) && data.categories.length) shopCategories = data.categories;
-    if (data.closed && typeof data.closed === 'object') closedDays = { weekdays: data.closed.weekdays || [], dates: data.closed.dates || [] };
+    if (data.closed && typeof data.closed === 'object') closedDays = { weekdays: data.closed.weekdays || [], hours: data.closed.hours || {}, dates: data.closed.dates || [] };
+    if (data.decoration && typeof data.decoration === 'object') decoration = data.decoration;
   } catch (e) {
     console.error('Could not load products, showing defaults', e);
   }
   productsLoaded = true;
+  tidyDecorations();
   renderClosedHint();
   checkPickupDate();
   renderProducts(activeFilter);
+  updateCartUI();
+  updateSummary();
 }
 
 // ============================================
@@ -349,6 +525,7 @@ function renderProducts(filter = 'all') {
 
   if (filtered.length === 0) {
     productGrid.innerHTML = `<div class="empty-products">${currentLang === 'lt' ? 'Šiame skyriuje kol kas nieko nėra.' : 'Nothing in this section yet.'}</div>`;
+    productGrid.appendChild(customOrderCard());
     return;
   }
 
@@ -379,6 +556,7 @@ function renderProducts(filter = 'all') {
     `;
     productGrid.appendChild(card);
   });
+  productGrid.appendChild(customOrderCard());   // always last, under every filter
 }
 
 // Product card photos: one picture, or a swipeable strip when there are several
@@ -560,7 +738,8 @@ function addToCart(productId, variantIndex) {
 }
 
 function removeFromCart(index) {
-  cart.splice(index, 1);
+  const [removed] = cart.splice(index, 1);
+  if (removed && !removed.deco) cart = cart.filter(i => !(i.deco && i.forKey === removed.key));
   saveCart();
   updateCartUI();
 }
@@ -582,6 +761,22 @@ function clearCart() {
   cart = [];
   saveCart();
   updateCartUI();
+}
+
+// One suggestion row per cake that has no decoration yet
+function decorationNudges() {
+  if (!decoActive()) return '';
+  return cart.filter(i => isCakeLine(i) && !cart.some(d => d.deco && d.forKey === i.key)).map(i => {
+    const size = cakeSize(i);
+    return `
+    <div class="deco-nudge">
+      <div class="deco-nudge-info">
+        <div class="deco-nudge-title">+ ${decoName(currentLang)} (${t(size === 'large' ? 'decoLarge' : 'decoSmall')}) · <span class="deco-price">${money(decoPrice(size))}</span></div>
+        <div class="deco-nudge-sub">${t('decoFor')} ${itemName(i)}${i.size && i.size !== 'Standard' ? ' (' + i.size + ')' : ''}</div>
+      </div>
+      <button class="deco-add-btn" data-action="add-deco" data-key="${String(i.key).replace(/"/g, '&quot;')}">${t('decoAdd')}</button>
+    </div>`;
+  }).join('');
 }
 
 function updateCartUI() {
@@ -610,14 +805,15 @@ function updateCartUI() {
   if (clearCartBtn) clearCartBtn.style.display = 'block';
 
   cartContainer.innerHTML = cart.map((item, index) => {
-    const liveProduct = getProducts().find(p => p.id == item.id);
-    const displayName = liveProduct ? (liveProduct[`name_${currentLang}`] || liveProduct.name || item.name) : item.name;
+    const displayName = itemName(item);
+    const cake = item.deco ? cart.find(c => c.key === item.forKey) : null;
+    const meta = item.deco ? `${t('decoFor')} ${cake ? itemName(cake) : ''}` : item.size;
 
     return `
     <div class="cart-item">
       <div class="cart-item-info">
         <div class="cart-item-name">${displayName}</div>
-        <div class="cart-item-meta">${item.size} • ${item.price.toFixed(2).replace('.', ',')} € each</div>
+        <div class="cart-item-meta">${meta} • ${item.price.toFixed(2).replace('.', ',')} € each</div>
         <div class="cart-item-price">${(item.price * item.quantity).toFixed(2).replace('.', ',')} €</div>
       </div>
       <div class="cart-item-controls">
@@ -627,7 +823,7 @@ function updateCartUI() {
         <button class="remove-item" data-action="remove" data-index="${index}" aria-label="Remove">✕</button>
       </div>
     </div>
-  `}).join('');
+  `}).join('') + decorationNudges();
 
   cartTotal.textContent = getCartTotal().toFixed(2).replace('.', ',') + ' €';
 }
@@ -662,12 +858,11 @@ function updateSummary() {
   const summaryItems = el('summaryItems');
   if (summaryItems) {
     summaryItems.innerHTML = cart.map(item => {
-      const liveProduct = getProducts().find(p => p.id == item.id);
-      const displayName = liveProduct ? (liveProduct[`name_${currentLang}`] || liveProduct.name || item.name) : item.name;
+      const displayName = itemName(item);
       
       return `
       <div class="summary-item">
-        <span>${displayName}${item.size !== 'Standard' ? ' ('+item.size+')' : ''} ×${item.quantity}</span>
+        <span>${displayName}${item.size && item.size !== 'Standard' ? ' ('+item.size+')' : ''} ×${item.quantity}</span>
         <span>${(item.price * item.quantity).toFixed(2).replace('.', ',')} €</span>
       </div>
     `}).join('');
@@ -691,7 +886,10 @@ function validateOrder(formData) {
       alert(currentLang === 'lt' ? 'Tą dieną nedirbame. Pasirinkite kitą datą.' : "We're closed that day. Please pick another date.");
       return false;
     }
-    if (!formData.pickupTime) { alert('Please select a pickup time.'); return false; }
+    if (!formData.pickupTime || !pickupSlots(formData.pickupDate).includes(formData.pickupTime)) {
+      alert(currentLang === 'lt' ? 'Pasirinkite atsiėmimo laiką.' : 'Please select a pickup time.');
+      return false;
+    }
   } else {
     if (!formData.deliveryDate) { alert('Please select a delivery date.'); return false; }
     if (!formData.deliveryTime) { alert('Please select a delivery time.'); return false; }
@@ -725,10 +923,13 @@ async function handleCheckoutSubmit(e) {
     customerPhone: el('customerPhone').value.trim(),
     orderType,
     items: cart.map(i => {
-      // Email always uses the English name, looked up live so older carts work too
-      const live = getProducts().find(p => p.id == i.id);
-      const name = (live && (live.name_en || live.name || live.name_lt)) || i.name || ("Product #" + i.id);
-      return { id: i.id, name, size: i.size, price: i.price, quantity: i.quantity };
+      // Email always uses English names, looked up live so older carts work too
+      if (i.deco) {
+        const cake = cart.find(c => c.key === i.forKey);
+        const forCake = cake ? ` for ${itemName(cake, 'en')}${cake.size && cake.size !== 'Standard' ? ' (' + cake.size + ')' : ''}` : '';
+        return { id: i.id, name: itemName(i, 'en') + forCake, size: 'Standard', price: i.price, quantity: i.quantity };
+      }
+      return { id: i.id, name: itemName(i, 'en'), size: i.size, price: i.price, quantity: i.quantity };
     }),
     subtotal: getCartTotal()
   };
@@ -812,6 +1013,11 @@ function initializeShop() {
         const i = Math.round(strip.scrollLeft / strip.clientWidth);
         const next = (i + Number(nav.dataset.dir) + count) % count;     // wraps around at the ends
         strip.scrollTo({ left: next * strip.clientWidth, behavior: 'smooth' });
+        return;
+      }
+      const custom = e.target.closest('.custom-order-card');
+      if (custom) {
+        if (!e.target.closest('a')) window.location.href = customOrderMailto();
         return;
       }
       const card = e.target.closest('.menu-item');
@@ -913,8 +1119,9 @@ function initializeShop() {
     cartItemsEl.addEventListener('click', e => {
       const btn = e.target.closest('button[data-action]');
       if (!btn) return;
-      const index = Number(btn.dataset.index);
       const action = btn.dataset.action;
+      if (action === 'add-deco') { addDecoration(btn.dataset.key); return; }
+      const index = Number(btn.dataset.index);
       if (action === 'increase') updateCartQuantity(index, cart[index].quantity + 1);
       else if (action === 'decrease') updateCartQuantity(index, cart[index].quantity - 1);
       else if (action === 'remove') removeFromCart(index);
@@ -939,6 +1146,8 @@ function initializeShop() {
   if (el('deliveryDate')) el('deliveryDate').min = earliest;
 
   renderClosedHint();
+  renderPickupTimes();
+  updateCustomLinks();
   updateSummary();
 }
 

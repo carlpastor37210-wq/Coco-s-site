@@ -47,6 +47,23 @@ function cleanImages(list) {
     }));
 }
 
+// Optional cake decoration offered in the cart (one per cake, price by cake size)
+const DECO_KEY = 'coco:shop:decoration';
+const DEFAULT_DECORATION = { enabled: false, name: { en: 'Fruit decoration', lt: 'Vaisių dekoracija' }, priceSmall: 0, priceLarge: 0 };
+
+function cleanDecoration(d) {
+  if (!d || typeof d !== 'object') return null;
+  const str = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+  const price = v => Math.max(0, Math.min(999, Math.round((Number(v) || 0) * 100) / 100));
+  const en = str(d.name && d.name.en, 60), lt = str(d.name && d.name.lt, 60);
+  return { enabled: !!d.enabled, name: { en: en || lt || 'Decoration', lt: lt || en || 'Dekoracija' }, priceSmall: price(d.priceSmall), priceLarge: price(d.priceLarge) };
+}
+
+async function loadDecoration() {
+  const stored = await redis(['GET', DECO_KEY]);
+  return stored ? (cleanDecoration(JSON.parse(stored)) || DEFAULT_DECORATION) : DEFAULT_DECORATION;
+}
+
 const CATS_KEY = 'coco:shop:categories';
 const DEFAULT_CATEGORIES = [
   { id: 'cakes', name: { en: 'Cakes', lt: 'Tortai' } },
@@ -88,18 +105,18 @@ export default async function handler(req, res) {
 
   if (!REDIS_URL || !REDIS_TOKEN) {
     if (req.method === 'GET') {
-      return res.status(200).json({ products: defaultProducts, categories: DEFAULT_CATEGORIES, closed: DEFAULT_CLOSED, source: 'default', storage: false });
+      return res.status(200).json({ products: defaultProducts, categories: DEFAULT_CATEGORIES, closed: DEFAULT_CLOSED, decoration: DEFAULT_DECORATION, source: 'default', storage: false });
     }
     return res.status(500).json({ success: false, message: 'Database is not connected. Add Upstash Redis in Vercel → Storage.' });
   }
 
   try {
     if (req.method === 'GET') {
-      const [stored, categories, closed] = await Promise.all([redis(['GET', KEY]), loadCategories(), loadClosed()]);
+      const [stored, categories, closed, decoration] = await Promise.all([redis(['GET', KEY]), loadCategories(), loadClosed(), loadDecoration()]);
       if (stored) {
-        return res.status(200).json({ products: JSON.parse(stored), categories, closed, source: 'saved', storage: true });
+        return res.status(200).json({ products: JSON.parse(stored), categories, closed, decoration, source: 'saved', storage: true });
       }
-      return res.status(200).json({ products: defaultProducts, categories, closed, source: 'default', storage: true });
+      return res.status(200).json({ products: defaultProducts, categories, closed, decoration, source: 'default', storage: true });
     }
 
     if (!ADMIN_PASSWORD) {
@@ -134,6 +151,11 @@ export default async function handler(req, res) {
         const closed = cleanClosed(req.body.closed);
         if (!closed) return res.status(400).json({ success: false, message: 'Invalid closed days.' });
         await redis(['SET', CLOSED_KEY, JSON.stringify(closed)]);
+      }
+      if (req.body.decoration !== undefined) {
+        const decoration = cleanDecoration(req.body.decoration);
+        if (!decoration) return res.status(400).json({ success: false, message: 'Invalid decoration settings.' });
+        await redis(['SET', DECO_KEY, JSON.stringify(decoration)]);
       }
       await redis(['SET', KEY, JSON.stringify(tidy)]);
       return res.status(200).json({ success: true, count: products.length });

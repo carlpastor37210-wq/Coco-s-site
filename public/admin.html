@@ -366,15 +366,20 @@
         .cat-count { font-size: 0.8rem; color: var(--gray); white-space: nowrap; min-width: 70px; text-align: right; }
         .cat-tools { display: inline-flex; gap: 0.25rem; }
         @media (max-width: 600px) { .cat-row { grid-template-columns: 1fr 1fr; } .cat-count { text-align: left; } }
-        .weekday-picks { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; }
-        .weekday-picks label { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.75rem; border: 2px solid rgba(0,136,140,0.2); border-radius: 999px; cursor: pointer; font-size: 0.88rem; user-select: none; }
-        .weekday-picks label.on { background: var(--secondary); border-color: var(--secondary); color: #fff; }
-        .weekday-picks input { display: none; }
-        .closed-row { display: grid; grid-template-columns: auto auto 1fr auto; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
-        .closed-row input { padding: 0.5rem 0.65rem; border: 2px solid rgba(0,136,140,0.2); border-radius: 10px; font-family: inherit; font-size: 0.88rem; background: var(--light); box-sizing: border-box; width: 100%; }
+        .hours-row { display: grid; grid-template-columns: 70px auto 1fr; gap: 0.6rem; align-items: center; margin-bottom: 0.4rem; }
+        .hours-row .day { font-weight: 700; font-size: 0.9rem; }
+        .hours-row label { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; cursor: pointer; }
+        .hours-row .times { display: flex; align-items: center; gap: 0.4rem; }
+        .hours-row.off .times { opacity: 0.35; pointer-events: none; }
+        .time-input, .closed-row input, .closed-row select, .deco-grid input { padding: 0.5rem 0.65rem; border: 2px solid rgba(0,136,140,0.2); border-radius: 10px; font-family: inherit; font-size: 0.88rem; background: var(--light); box-sizing: border-box; }
+        .closed-row { display: grid; grid-template-columns: auto auto auto auto auto 1fr auto; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
+        .closed-row input[type=text] { width: 100%; }
+        .closed-row .hidden-time { visibility: hidden; }
         .closed-row.past { opacity: 0.5; }
         .closed-sub { font-size: 0.82rem; color: var(--gray); margin: 0 0 0.4rem; }
-        @media (max-width: 600px) { .closed-row { grid-template-columns: 1fr 1fr; } }
+        .deco-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: 0.6rem; }
+        .deco-grid label { font-size: 0.8rem; color: var(--gray); display: flex; flex-direction: column; gap: 0.25rem; }
+        @media (max-width: 760px) { .closed-row { grid-template-columns: 1fr 1fr; } .closed-row input[type=text] { grid-column: 1 / -1; } }
         /* ---- TOAST ---- */
         .toast {
             position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%) translateY(100px);
@@ -451,18 +456,38 @@
         <div class="admin-card cats-card" id="closedCard">
             <div class="admin-card-header" onclick="document.getElementById('closedCard').classList.toggle('expanded')">
                 <div class="card-header-left">
-                    <span class="card-name">Closed days</span>
+                    <span class="card-name">Opening hours &amp; closed days</span>
                     <span class="cats-summary" id="closedSummary"></span>
                 </div>
                 <div class="card-meta"><i class="fas fa-chevron-down card-toggle-icon"></i></div>
             </div>
             <div class="admin-card-body">
-                <p class="help-text" style="margin:0 0 0.75rem">Customers can't choose these days for pick-up in the shop. Press <b>Save All Changes</b> afterwards.</p>
-                <p class="closed-sub"><b>Every week</b> — tap the days you're closed:</p>
-                <div class="weekday-picks" id="weekdayPicks"></div>
-                <p class="closed-sub"><b>Holidays and other days</b> — for one day, leave "until" the same as "from":</p>
+                <p class="help-text" style="margin:0 0 0.75rem">The shop only offers pick-up times inside these hours, and closed days can't be chosen. Press <b>Save All Changes</b> afterwards.</p>
+                <p class="closed-sub"><b>Every week</b></p>
+                <div id="weekHours"></div>
+                <p class="closed-sub" style="margin-top:1rem"><b>Holidays and special days</b> — closed, or open with different hours (e.g. 24 Dec until 15:00). For one day, leave "until" the same as "from".</p>
                 <div id="closedList"></div>
-                <button class="add-variant-btn" style="margin-top:0.6rem" onclick="addClosedDate()">+ Add closed day(s)</button>
+                <button class="add-variant-btn" style="margin-top:0.6rem" onclick="addClosedDate()">+ Add special day(s)</button>
+            </div>
+        </div>
+
+        <div class="admin-card cats-card" id="decoCard">
+            <div class="admin-card-header" onclick="document.getElementById('decoCard').classList.toggle('expanded')">
+                <div class="card-header-left">
+                    <span class="card-name">Cake decoration</span>
+                    <span class="cats-summary" id="decoSummary"></span>
+                </div>
+                <div class="card-meta"><i class="fas fa-chevron-down card-toggle-icon"></i></div>
+            </div>
+            <div class="admin-card-body">
+                <p class="help-text" style="margin:0 0 0.75rem">When it's on, the cart suggests this decoration under every cake that doesn't have one yet. The first size of a cake counts as small, any bigger size as large. Press <b>Save All Changes</b> afterwards.</p>
+                <label style="display:inline-flex;gap:0.4rem;align-items:center;cursor:pointer"><input type="checkbox" id="decoEnabled" onchange="setDeco('enabled', this.checked)"> Show the decoration suggestion in the cart</label>
+                <div class="deco-grid">
+                    <label>Name (EN)<input type="text" id="decoNameEn" maxlength="60" oninput="setDeco('en', this.value)"></label>
+                    <label>Pavadinimas (LT)<input type="text" id="decoNameLt" maxlength="60" oninput="setDeco('lt', this.value)"></label>
+                    <label>Price for a small cake (€)<input type="number" id="decoSmall" min="0" step="0.5" oninput="setDeco('priceSmall', this.value)"></label>
+                    <label>Price for a large cake (€)<input type="number" id="decoLarge" min="0" step="0.5" oninput="setDeco('priceLarge', this.value)"></label>
+                </div>
             </div>
         </div>
 
@@ -711,7 +736,8 @@ async function loadProducts() {
     const data = await res.json();
     products = data.products || [];
     if (Array.isArray(data.categories) && data.categories.length) shopCategories = data.categories;
-    if (data.closed && typeof data.closed === 'object') closedDays = { weekdays: data.closed.weekdays || [], dates: data.closed.dates || [] };
+    if (data.closed && typeof data.closed === 'object') closedDays = { weekdays: data.closed.weekdays || [], hours: data.closed.hours || {}, dates: data.closed.dates || [] };
+    if (data.decoration && typeof data.decoration === 'object') decoration = data.decoration;
     products.forEach(normaliseSizes);
 
     // One-time migration: products edited before the server existed lived only in this browser.
@@ -735,13 +761,24 @@ async function saveAllProducts() {
         alert('Give every shop section a name (or delete the empty one) before saving.');
         return;
     }
+    const badHours = checkHours();
+    if (badHours.length) {
+        document.getElementById('closedCard').classList.add('expanded');
+        alert('Check the opening hours for: ' + badHours.join(', ') + '. The closing time must be after the opening time.');
+        return;
+    }
+    if (decoration.enabled && !(decoration.priceSmall > 0 && decoration.priceLarge > 0)) {
+        document.getElementById('decoCard').classList.add('expanded');
+        alert('Give the cake decoration a price for small and large cakes (or switch it off) before saving.');
+        return;
+    }
     isSaving = true;
     showToast('Saving…');
     try {
         const res = await fetch('/api/products', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json', 'x-admin-password': getPassword() },
-            body: JSON.stringify({ products: (products.forEach(syncSizePrice), products), categories: shopCategories, closed: tidyClosed() })
+            body: JSON.stringify({ products: (products.forEach(syncSizePrice), products), categories: shopCategories, closed: tidyClosed(), decoration })
         });
         const data = await res.json().catch(() => ({}));
         if (res.status === 401) { alert('Your session expired. Please log in again.'); logout(); return; }
@@ -771,6 +808,7 @@ async function loadAdmin() {
         renderProductList();
         renderCategories();
         renderClosedDays();
+        renderDecoration();
         refreshLtBox();
     } catch (e) {
         document.getElementById('productList').innerHTML = '<p style="color:#c00">Could not load products. Refresh to try again.</p>';
@@ -2027,39 +2065,71 @@ function deleteCategory(i) {
 }
 
 // ============================================
-// CLOSED DAYS (no pick-ups on these days)
+// OPENING HOURS & CLOSED DAYS
 // ============================================
-let closedDays = { weekdays: [], dates: [] };
+let closedDays = { weekdays: [], hours: {}, dates: [] };
 const WEEKDAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
+const DEFAULT_HOURS = { open: '10:00', close: '18:00' };
 
 function todayYmd() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+function dayHours(n) {
+    if (!closedDays.hours[n]) closedDays.hours[n] = { ...DEFAULT_HOURS };
+    return closedDays.hours[n];
+}
+
 function tidyClosed() {
     const dates = closedDays.dates
         .filter(d => d.from)
-        .map(d => { let from = d.from, to = d.to || d.from; if (to < from) [from, to] = [to, from]; return { from, to, note: d.note || '' }; })
+        .map(d => {
+            let from = d.from, to = d.to || d.from;
+            if (to < from) [from, to] = [to, from];
+            const open = d.special ? d.open || '' : '', close = d.special ? d.close || '' : '';
+            return { from, to, note: d.note || '', open, close };
+        })
         .sort((a, b) => a.from.localeCompare(b.from));
-    return { weekdays: closedDays.weekdays.slice(), dates };
+    const hours = {};
+    WEEKDAYS.forEach(([n]) => { hours[n] = { ...dayHours(n) }; });
+    return { weekdays: closedDays.weekdays.slice(), hours, dates };
+}
+
+function checkHours() {
+    const bad = [];
+    WEEKDAYS.forEach(([n, l]) => { const h = dayHours(n); if (!closedDays.weekdays.includes(n) && !(h.open && h.close && h.close > h.open)) bad.push(l); });
+    closedDays.dates.forEach(d => { if (d.from && d.special && !(d.open && d.close && d.close > d.open)) bad.push(d.note || d.from); });
+    return bad;
 }
 
 function renderClosedDays() {
-    const picks = document.getElementById('weekdayPicks');
-    if (!picks) return;
-    picks.innerHTML = WEEKDAYS.map(([n, label]) => {
-        const on = closedDays.weekdays.includes(n);
-        return `<label class="${on ? 'on' : ''}"><input type="checkbox" ${on ? 'checked' : ''} onchange="toggleClosedWeekday(${n}, this.checked)">${label}</label>`;
+    const week = document.getElementById('weekHours');
+    if (!week) return;
+    week.innerHTML = WEEKDAYS.map(([n, label]) => {
+        const open = !closedDays.weekdays.includes(n);
+        const h = dayHours(n);
+        return `<div class="hours-row ${open ? '' : 'off'}">
+            <span class="day">${label}</span>
+            <label><input type="checkbox" ${open ? 'checked' : ''} onchange="toggleClosedWeekday(${n}, !this.checked)"> Open</label>
+            <span class="times"><input type="time" class="time-input" value="${attr(h.open)}" onchange="setWeekHours(${n}, 'open', this.value)"> – <input type="time" class="time-input" value="${attr(h.close)}" onchange="setWeekHours(${n}, 'close', this.value)">${open ? '' : ' <span class="closed-sub" style="margin:0">closed</span>'}</span>
+        </div>`;
     }).join('');
     const today = todayYmd();
+    closedDays.dates.forEach(d => { if (d.special === undefined) d.special = !!(d.open && d.close); });
     document.getElementById('closedList').innerHTML = closedDays.dates.length ? closedDays.dates.map((d, i) => `
         <div class="closed-row ${(d.to || d.from) && (d.to || d.from) < today ? 'past' : ''}">
             <input type="date" value="${attr(d.from)}" title="From" onchange="setClosedDate(${i}, 'from', this.value)">
             <input type="date" value="${attr(d.to || d.from)}" title="Until" onchange="setClosedDate(${i}, 'to', this.value)">
-            <input type="text" value="${attr(d.note)}" placeholder="Note, e.g. Christmas" maxlength="60" oninput="setClosedDate(${i}, 'note', this.value, true)">
+            <select onchange="setClosedDate(${i}, 'special', this.value === 'hours')">
+                <option value="closed" ${d.special ? '' : 'selected'}>Closed</option>
+                <option value="hours" ${d.special ? 'selected' : ''}>Open, hours:</option>
+            </select>
+            <input type="time" class="${d.special ? '' : 'hidden-time'}" value="${attr(d.open || '')}" title="Opens" onchange="setClosedDate(${i}, 'open', this.value)">
+            <input type="time" class="${d.special ? '' : 'hidden-time'}" value="${attr(d.close || '')}" title="Closes" onchange="setClosedDate(${i}, 'close', this.value)">
+            <input type="text" value="${attr(d.note)}" placeholder="Note, e.g. Christmas Eve" maxlength="60" oninput="setClosedDate(${i}, 'note', this.value, true)">
             <button class="icon-btn danger" title="Remove" onclick="removeClosedDate(${i})">✕</button>
-        </div>`).join('') : '<p class="closed-sub">No holidays added.</p>';
+        </div>`).join('') : '<p class="closed-sub">No special days added.</p>';
     updateClosedSummary();
 }
 
@@ -2067,27 +2137,33 @@ function updateClosedSummary() {
     const days = WEEKDAYS.filter(([n]) => closedDays.weekdays.includes(n)).map(([, l]) => l + 's');
     const upcoming = closedDays.dates.filter(d => d.from && (d.to || d.from) >= todayYmd()).length;
     const parts = [];
-    if (days.length) parts.push(days.join(', '));
-    if (upcoming) parts.push(upcoming + ' holiday' + (upcoming === 1 ? '' : 's') + ' coming up');
-    document.getElementById('closedSummary').textContent = parts.join(' · ') || 'Open every day';
+    parts.push(days.length ? 'Closed ' + days.join(', ') : 'Open every day');
+    if (upcoming) parts.push(upcoming + ' special day' + (upcoming === 1 ? '' : 's') + ' coming up');
+    document.getElementById('closedSummary').textContent = parts.join(' · ');
 }
 
-function toggleClosedWeekday(n, on) {
+function toggleClosedWeekday(n, closed) {
     closedDays.weekdays = closedDays.weekdays.filter(x => x !== n);
-    if (on) closedDays.weekdays.push(n);
+    if (closed) closedDays.weekdays.push(n);
     renderClosedDays(); markUnsaved();
+}
+
+function setWeekHours(n, field, value) {
+    dayHours(n)[field] = value;
+    markUnsaved();
 }
 
 function setClosedDate(i, field, value, quiet) {
     const d = closedDays.dates[i];
     d[field] = value;
     if (field === 'from' && (!d.to || d.to < value)) d.to = value;
+    if (field === 'special' && value && !d.open) { d.open = DEFAULT_HOURS.open; d.close = '15:00'; }
     markUnsaved();
     if (quiet) updateClosedSummary(); else renderClosedDays();
 }
 
 function addClosedDate() {
-    closedDays.dates.push({ from: '', to: '', note: '' });
+    closedDays.dates.push({ from: '', to: '', note: '', special: false, open: '', close: '' });
     document.getElementById('closedCard').classList.add('expanded');
     renderClosedDays(); markUnsaved();
     const rows = document.querySelectorAll('#closedList .closed-row');
@@ -2098,6 +2174,36 @@ function addClosedDate() {
 function removeClosedDate(i) {
     closedDays.dates.splice(i, 1);
     renderClosedDays(); markUnsaved();
+}
+
+// ============================================
+// CAKE DECORATION (suggested in the cart)
+// ============================================
+let decoration = { enabled: false, name: { en: 'Fruit decoration', lt: 'Vaisių dekoracija' }, priceSmall: 0, priceLarge: 0 };
+
+function renderDecoration() {
+    const box = document.getElementById('decoEnabled');
+    if (!box) return;
+    box.checked = !!decoration.enabled;
+    document.getElementById('decoNameEn').value = decoration.name.en || '';
+    document.getElementById('decoNameLt').value = decoration.name.lt || '';
+    document.getElementById('decoSmall').value = decoration.priceSmall || '';
+    document.getElementById('decoLarge').value = decoration.priceLarge || '';
+    updateDecoSummary();
+}
+
+function updateDecoSummary() {
+    const money = v => (Number(v) || 0).toFixed(2).replace('.', ',') + ' €';
+    document.getElementById('decoSummary').textContent = decoration.enabled
+        ? `${decoration.name.en || decoration.name.lt} · small ${money(decoration.priceSmall)} · large ${money(decoration.priceLarge)}`
+        : 'Off';
+}
+
+function setDeco(field, value) {
+    if (field === 'en' || field === 'lt') decoration.name[field] = value;
+    else if (field === 'enabled') decoration.enabled = value;
+    else decoration[field] = Number(value) || 0;
+    updateDecoSummary(); markUnsaved();
 }
 
 // ============================================

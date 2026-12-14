@@ -1,4 +1,4 @@
-import { loadClosed, isClosedDate } from './_closed-days.js';
+import { loadClosed, isClosedDate, slotFits, hoursFor } from './_closed-days.js';
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -47,6 +47,11 @@ export default async function handler(req, res) {
       try { closed = await loadClosed(); } catch (e) { console.error('Could not load closed days', e); }
       if (isClosedDate(closed, dateWanted)) {
         return res.status(400).json({ success: false, message: `We're closed on ${dateWanted}. Please pick another date.` });
+      }
+      // The pick-up time must be inside that day's opening hours
+      if (closed && orderType !== 'delivery' && !slotFits(closed, dateWanted, pickupTime)) {
+        const h = hoursFor(closed, dateWanted);
+        return res.status(400).json({ success: false, message: `On ${dateWanted} pick-up is possible ${h.open}–${h.close}. Please choose another time.` });
       }
     }
 
